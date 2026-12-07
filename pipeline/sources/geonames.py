@@ -20,7 +20,7 @@ class GeoNames(Source):
         license="CC BY 4.0 (GeoNames)",
         description="Populated places in Sweden with coordinates. Each city banner sits on the largest place of its "
         "kommun (by GeoNames population) and takes its name; populations shown on the map come from SCB, not GeoNames.",
-        used_for=["City banner positions and names"],
+        used_for=["City banner positions and names", "Names of the lakes Natural Earth leaves unnamed"],
     )
 
     def fetch(self, force=False):
@@ -28,10 +28,13 @@ class GeoNames(Source):
 
     def process(self):
         z = zipfile.ZipFile(self.raw_dir / FILE)
-        places = []
+        places, lakes = [], []
         with z.open("SE.txt") as f:
             for line in io.TextIOWrapper(f, encoding="utf-8"):
                 p = line.rstrip("\n").split("\t")
+                if p[7] == "LK":  # lakes: names for the few lake hexes Natural Earth leaves unnamed
+                    lakes.append({"name": p[1], "lat": float(p[4]), "lon": float(p[5])})
+                    continue
                 if p[6] != "P":
                     continue
                 pop = int(p[14] or 0)
@@ -39,5 +42,5 @@ class GeoNames(Source):
                     continue
                 places.append({"name": p[1], "lat": float(p[4]), "lon": float(p[5]), "code": p[7],
                                "pop": pop, "admin2": p[11]})
-        print(f"    {len(places)} populated places")
-        return {"vintage": "GeoNames SE dump", "_files": [FILE], "places": places}
+        print(f"    {len(places)} populated places, {len(lakes)} lakes")
+        return {"vintage": "GeoNames SE dump", "_files": [FILE], "places": places, "lakes": lakes}

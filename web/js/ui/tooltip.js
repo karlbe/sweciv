@@ -13,6 +13,7 @@ function lakeLines(lake) {
   const f = lake.smhi;
   const num = (v) => (Number.isInteger(v) ? int(v) : fixed(v, 1));
   const out = [`<b>${esc(lake.name)}</b> <span class="muted">· ${t("lake")}</span>`];
+  if (lake.source === "geonames") return out; // named from GeoNames: no outline, so no area
   if (!f) {
     out.push(`${t("Area")} ≈ ${int(lake.area_km2)} km² <span class="muted">(${t("from the outline")})</span>`);
     return out;

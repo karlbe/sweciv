@@ -14,7 +14,7 @@ from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "natural_earth", "smhi_lakes"]
+REQUIRES = ["_world", "natural_earth", "smhi_lakes", "geonames"]
 PRODUCES = ["lakes.json"]
 
 LAKE = 3  # world water code: LAND, OCEAN, COAST, LAKE = range(4) in world.py
@@ -85,6 +85,29 @@ def build() -> None:
             rec["smhi"] = facts[name]  # area_km2 here is SMHI's mean area; the top-level one is from the outline
         out.append(rec)
 
+    # Swedish lake hexes that no Natural Earth lake names (Skagern, Glan, Foxen): each takes the GeoNames lake whose point
+    # lies nearest its centre. There is no outline, so the area is the hex's, and the tooltip leaves it out.
+    named = {i for l in out for i in l["cells"]}
+    hex_km2 = 3 * math.sqrt(3) / 2 * grid.radius ** 2
+    near = {}
+    for g in load_interim("geonames").get("lakes", []):
+        x, y = proj(g["lon"], g["lat"])
+        i = grid.cell_at(x, y)
+        if i in centres and i not in named:
+            d = math.dist((x, y), centres[i])
+            if i not in near or d < near[i][0]:
+                near[i] = (d, g["name"])
+    extra = 0
+    for i, (_, name) in sorted(near.items()):
+        shore = [j for j in grid.neighbours(i) if water[j] == 0]
+        if not shore or sum(owner[j] >= 0 for j in shore) * 2 < len(shore):
+            continue
+        out.append({"name": name, "x": round(centres[i][0], 1), "y": round(centres[i][1], 1), "cell": i, "alt": [],
+                    "cells": [i], "area_km2": round(hex_km2), "hexes": 1, "angle": 0.0, "source": "geonames"})
+        extra += 1
+    print(f"    {extra} more lake hexes named from GeoNames: " +
+          ", ".join(l["name"] for l in out if l.get("source") == "geonames"))
+
     out.sort(key=lambda l: -l["area_km2"])
     print(f"    {len(out)} named lakes in Sweden ({foreign} mostly abroad, {small} smaller than a hex skipped); "
           f"SMHI facts for {sum('smhi' in l for l in out)} of {len(facts)}")
@@ -94,9 +117,10 @@ def build() -> None:
         "source": "natural_earth",
         "rule": {
             "text": "Named Natural Earth 1:10m lakes that cover at least one lake hex and lie mostly in Sweden. "
-                    "Area from the lake outline; the seven large lakes also carry SMHI's figures (smhi).",
+                    "Area from the lake outline; the seven large lakes also carry SMHI's figures (smhi). Swedish lake hexes "
+                    "Natural Earth leaves unnamed take the nearest GeoNames lake (source: geonames, no area).",
             "text_sv": "Namngivna sjöar ur Natural Earth 1:10m som täcker minst en sjöruta och mest ligger i Sverige. "
-                       "Arean är beräknad från sjöns kontur; de sju stora sjöarna har även SMHI:s uppgifter (smhi).",
+                       "Arean är beräknad från sjöns kontur; de sju stora sjöarna har även SMHI:s uppgifter (smhi). Sjörutor som Natural Earth inte namnger får namnet på närmaste GeoNames-sjö (source: geonames, utan area).",
         },
         "lakes": out,
     })
