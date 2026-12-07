@@ -300,12 +300,9 @@ function computeStateLabels(w) {
       }
       return pick;
     };
-    let pick = bestFit(name);
-    // Names that cannot be set at a readable size fall back to the postal code (capped, so it stays modest).
-    if (pick.size < 18 && states[s].abbr) {
-      pick = bestFit(states[s].abbr);
-      pick.size = Math.min(pick.size, 40);
-    }
+    // Always the name: a small län gets small lettering (it fades in once zoomed close enough to read), never the
+    // old län letter (AB, D, E …), which few people use today.
+    const pick = bestFit(name);
     labels.push({ state: s, text: pick.text, x: pick.x, y: pick.y, angle: pick.angle, size: pick.size, depth: dist[a] });
   }
   return labels;
