@@ -429,7 +429,7 @@ function inGreatBasin(w, i) {
 /** Centre-pivot irrigation belongs to the dry High Plains and the West (west of ~98°W). */
 function pivotCountry(w, i) {
   const t = geo(w, i);
-  return !t || t.lon[i] < -98;
+  return !!t && t.lon[i] < -98; // no projection (Sweden, the dev gallery): plain fields, no pivots
 }
 
 // --- 2. cropland patchwork ----------------------------------------------------------------------------------------
