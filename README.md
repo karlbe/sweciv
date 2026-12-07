@@ -141,7 +141,8 @@ The map is drawn to be fun, but the numbers are real:
 
 ## Status
 
-- Roads, railways, ports and landmarks are not built for Sweden yet, so those switches in the Map menu draw nothing.
+- Roads, railways, ports and landmarks are not built for Sweden yet. The map-layer code is in place: a switch (and
+  the Map menu) appears as soon as `infrastructure.json`, `military.json`, `wonders.json` or `trade.json` exists.
 - `tests/` and `docs/DATA_CONTRACTS.md` still describe the original US data and need updating.
 
 ## Credits and licence

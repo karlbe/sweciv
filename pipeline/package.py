@@ -17,7 +17,8 @@ from .core.paths import ROOT, WEB
 
 NAME = "sweciv"
 # Public address of the site, for the social-card tags crawlers need as absolute URLs. Override with SWECIV_URL.
-SITE_URL = os.environ.get("SWECIV_URL", "https://sweciv.kalpdal.eu").rstrip("/")
+LIVE_URL = "https://sweciv.kalpdal.eu"  # what web/index.html says
+SITE_URL = os.environ.get("SWECIV_URL", LIVE_URL).rstrip("/")
 DIST = ROOT / "dist"
 SITE = DIST / NAME
 SOURCE_ZIP = f"{NAME}-source.zip"
@@ -76,17 +77,12 @@ def cmd_package() -> None:
         shutil.copy2(f, dst)
         n_site += 1
 
-    # Social cards: crawlers need absolute URLs, so the packaged index.html gets them for SITE_URL.
+    # Social cards: web/index.html carries absolute URLs for the live site; point them at SITE_URL.
     index = SITE / "index.html"
     html = index.read_text(encoding="utf-8")
-    card = (f'  <link rel="canonical" href="{SITE_URL}/">\n'
-            f'  <meta property="og:url" content="{SITE_URL}/">\n'
-            f'  <meta property="og:image" content="{SITE_URL}/og-image.png">\n'
-            f'  <meta name="twitter:image" content="{SITE_URL}/og-image.png">\n')
-    anchor = '  <meta property="og:type"'
-    if anchor not in html:
-        raise SystemExit("index.html: og:type tag not found; cannot add the social-card URLs")
-    index.write_text(html.replace(anchor, card + anchor, 1), encoding="utf-8")
+    if LIVE_URL not in html:
+        raise SystemExit(f"index.html: {LIVE_URL} not found; cannot point the social-card URLs at {SITE_URL}")
+    index.write_text(html.replace(LIVE_URL, SITE_URL), encoding="utf-8")
 
     # 2. The source code, served next to the site.
     src_files = list(_files(ROOT, SOURCE_ITEMS))
