@@ -577,12 +577,16 @@ function popFloor(Rpx) {
 export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
   const { grid } = w;
   const Rpx = grid.R * cam.scale;
-  const minPop = popFloor(Rpx);
+  // The population floor was tuned for 25 km hexes. Smaller hexes are more zoomed in at the same Rpx (fewer cities on
+  // screen), so the floor drops sooner: scaled by sqrt(25 km / R), which leaves 25 km grids unchanged.
+  const Reff = Rpx * Math.sqrt(25 / grid.R);
+  const minPop = popFloor(Reff);
   const showYields = Rpx > 24;
   const L = Rpx < 8 ? LAYOUTS.compact : LAYOUTS.full;
-  // count budget: about 0.3 plates per plate-sized patch of screen (the plates themselves stay well under that)
+  // count budget: about 0.3 plates per plate-sized patch of screen (the plates themselves stay well under that).
+  // Zoomed all the way in (no population floor) every city gets a plate that fits; collisions still keep them apart.
   const unit = L === LAYOUTS.compact ? 170 * 50 : 320 * 90;
-  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * 0.3));
+  const budget = Math.max(6, Math.round(((cam.w * cam.h) / unit) * (minPop === 0 ? 1 : 0.3)));
   const tierMax = Math.max(3, Math.min(TIER_MAX, Math.round((cam.w * cam.h) / TIER_AREA)));
   const t = typeof ctx.getTransform === "function" ? ctx.getTransform() : null;
   const scale = t ? Math.max(0.5, Math.round(Math.hypot(t.a, t.b) * 4) / 4) : 1;

@@ -80,6 +80,8 @@ async function main() {
   const canvas = document.getElementById("map");
   const ctx = canvas.getContext("2d");
   const cam = new Camera(world.width, world.height);
+  // Deepest zoom: a hex about 150 px across its radius, whatever the hex size (6 px/km suited 25 km hexes).
+  cam.maxScale = Math.max(6, 150 / w.grid.R);
   let dpr = 1;
   let hits = [];
   let queued = false;
