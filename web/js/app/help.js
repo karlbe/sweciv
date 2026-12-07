@@ -40,7 +40,7 @@ export function initHelp() {
         <div class="help-row"><span class="keys">${keys.map((k) => `<kbd>${t(k)}</kbd>`).join("")}</span><span>${t(what)}</span></div>`).join("")}
       </section>`).join("")}</div>
     <p class="help-foot">${t("Every number traces back to public data: open the <b>Almanac</b> for sources. The link in the address bar always reopens this exact view.")}
-      ${t("Source code")}: <a href="sweciv-source.zip" download>sweciv-source.zip</a> (${t("MIT; run it with uv, see its README")}).
+      ${t("Source code")}: <a href="https://github.com/karlbe/sweciv" target="_blank" rel="noopener">github.com/karlbe/sweciv</a> (MIT).
       ${t("Based on usaciv by Andrej Karpathy, the same map of the United States. Adapted for Sweden by Karl Bernstål with Claude.")}</p>`;
 
   const close = () => {

@@ -46,7 +46,8 @@ export function initPedia(data) {
       <p>Adressfältet innehåller alltid en länk till det du tittar på (lins, val och vy); använd <i>Dela</i> för att kopiera
       den eller ladda ner en bild.</p>
       <h4>Om projektet</h4>
-      <p>Bygger på <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> av Andrej Karpathy, samma karta över USA (MIT-licens). Omarbetad för Sverige av Karl Bernstål med Claude.</p>`,
+      <p>Bygger på <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> av Andrej Karpathy, samma karta över USA (MIT-licens). Omarbetad för Sverige av Karl Bernstål med Claude.</p>
+      <p>Källkod: <a href="https://github.com/karlbe/sweciv" target="_blank" rel="noopener">github.com/karlbe/sweciv</a></p>`,
       `<p>This is the real Sweden, drawn like a strategy game. Nothing is invented: every tile, city and number comes
       from public data, listed under <i>Sources</i>.</p>
       <h4>How it's built</h4>
@@ -62,7 +63,8 @@ export function initPedia(data) {
       <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
       or to download a picture.</p>
       <h4>About the project</h4>
-      <p>Based on <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy, the same map of the United States (MIT licence). Adapted for Sweden by Karl Bernstål with Claude.</p>`)}`,
+      <p>Based on <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> by Andrej Karpathy, the same map of the United States (MIT licence). Adapted for Sweden by Karl Bernstål with Claude.</p>
+      <p>Source code: <a href="https://github.com/karlbe/sweciv" target="_blank" rel="noopener">github.com/karlbe/sweciv</a></p>`)}`,
     Yields: () => `
       ${h2("y-production", "⚙️", t("Yields"))}
       ${tr(`<p>Civilization-spelens avkastning översatt till verkliga mått. Jobbaserade värden räknar <i>boende</i> som arbetar
