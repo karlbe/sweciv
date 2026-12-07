@@ -38,8 +38,8 @@ export function initPedia(data) {
       kommer från Nationella marktäckedata (NMD), höjder och terräng från ETOPO1.</p>
       <p>Kartans <b>orter med banderoll är kommuner</b>, inte städer: varje kommun visas vid sin centralort, med
       centralortens namn, men siffrorna gäller hela kommunen, landsbygden inräknad. De tre storstadsområdena slås ihop:
-      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Småorter utan banderoll är tätorter
-      (från 1 000 invånare) utan egen statistik.</p>
+      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Orter med bara ett namn är andra tätorter
+      i kommunen, utan egen statistik.</p>
       <h4>Styrning</h4>
       <p>Dra eller piltangenter / WASD för att panorera · scrolla, +/– eller dubbelklicka för att zooma · klicka på en kommun
       eller ett län för att öppna det · / eller Ctrl K för att söka · L byter lins · R visar eller döljer resurser ·
