@@ -693,21 +693,6 @@ function paintLandmarkGround(p, C, kind) {
     const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
     fillPoly(g, [at(S, W, 0.55), S, at(S, E, 0.55), at(S, N, 0.3)], "rgba(84,150,196,1)");
   }
-  if (kind === "poseidon") {
-    // the fountain basin: a stone rim and water
-    const rx = C.q * 1.7, ry = rx * 0.5;
-    g.beginPath();
-    g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-    g.fillStyle = css(shade(P.plaza, -0.25));
-    g.fill();
-    g.beginPath();
-    g.ellipse(0, 0, rx * 0.86, ry * 0.86, 0, 0, Math.PI * 2);
-    const w = g.createRadialGradient(-rx * 0.3, -ry * 0.3, 0, 0, 0, rx);
-    w.addColorStop(0, "rgba(150,200,226,1)");
-    w.addColorStop(1, "rgba(70,130,176,1)");
-    g.fillStyle = w;
-    g.fill();
-  }
 }
 
 /** A small gold crown with its base centred at (x, y), w wide. */
@@ -810,56 +795,100 @@ function drawStadshuset(p, q) {
   crown(g, apex[0], apex[1] - cw * 1.25, cw);
 }
 
-/** Poseidon: a tall stone plinth in the basin and the bronze sea god on it, a fish raised in one hand. */
+/** Poseidon on Götaplatsen: a raised round basin (a low stone wall around the water), six small bronze sea
+ *  creatures spouting toward the middle, and the tall bronze sea god standing low in it on a rough base, a fish
+ *  held up in one hand and a shell in the other. */
 function drawPoseidon(p, q) {
   const g = p.g;
-  const stone = [196, 188, 170], bronze = [64, 92, 78];
-  const ph = q * 1.5, pw = q * 0.32;
-  const Fp = foot(0, 0, pw, pw);
-  p.shadow(Fp, ph + q * 2);
-  const b = p.box(Fp, 0, ph, stone);
-  const top = [(b.N[0] + b.S[0]) / 2, (b.N[1] + b.S[1]) / 2];
-  const s = q * 2.1; // figure height
-  const x = top[0], y = top[1];
+  const stone = [200, 192, 172], bronze = [64, 92, 78];
   const lit = css(shade(bronze, 0.2)), dark = css(shade(bronze, -0.25));
+  // the basin: wall (front half) and water
+  const rx = q * 2.0, ry = rx * 0.5, wh = q * 0.28;
+  g.beginPath();
+  g.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
+  g.lineTo(-rx, -wh);
+  g.ellipse(0, -wh, rx, ry, 0, Math.PI, 0, true);
+  g.closePath();
+  const wg = g.createLinearGradient(-rx, 0, rx, 0);
+  wg.addColorStop(0, css(shade(stone, 0.05)));
+  wg.addColorStop(1, css(shade(stone, -0.35)));
+  g.fillStyle = wg;
+  g.fill();
+  g.beginPath();
+  g.ellipse(0, -wh, rx, ry, 0, 0, Math.PI * 2);
+  g.fillStyle = css(shade(stone, 0.12));
+  g.fill();
+  g.beginPath();
+  g.ellipse(0, -wh, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
+  const w = g.createRadialGradient(-rx * 0.3, -wh - ry * 0.3, 0, 0, -wh, rx);
+  w.addColorStop(0, "rgba(156,206,230,1)");
+  w.addColorStop(1, "rgba(70,130,176,1)");
+  g.fillStyle = w;
+  g.fill();
+  // six small sea creatures around the edge, each with a jet toward the middle (back ones first)
+  const ring = [0, 1, 2, 3, 4, 5].map((k) => {
+    const a = (k / 6) * Math.PI * 2 + 0.3;
+    return [Math.cos(a) * rx * 0.66, -wh + Math.sin(a) * ry * 0.66];
+  }).sort((a, b) => a[1] - b[1]);
+  const sr = Math.max(q * 0.14, p.px(1.1));
+  for (const [x, y] of ring) {
+    if (p.detail >= 1) {
+      g.beginPath();
+      g.moveTo(x, y - sr * 1.6);
+      g.quadraticCurveTo(x * 0.5, y - sr * 4.5, x * 0.18, -wh + (y + wh) * 0.2);
+      g.strokeStyle = "rgba(225,242,250,.7)";
+      g.lineWidth = Math.max(p.px(0.5), sr * 0.25);
+      g.stroke();
+    }
+    g.beginPath();
+    g.ellipse(x, y - sr * 0.7, sr * 0.6, sr, 0, 0, Math.PI * 2);
+    g.fillStyle = dark;
+    g.fill();
+    g.beginPath();
+    g.ellipse(x - sr * 0.15, y - sr * 0.95, sr * 0.3, sr * 0.55, 0, 0, Math.PI * 2);
+    g.fillStyle = lit;
+    g.fill();
+  }
+  // a low, rough bronze base rising out of the water
+  const by = -wh, bw = q * 0.34, bh = q * 0.32;
+  g.beginPath();
+  g.ellipse(0, by, bw, bw * 0.5, 0, 0, Math.PI);
+  g.lineTo(-bw * 0.8, by - bh);
+  g.ellipse(0, by - bh, bw * 0.8, bw * 0.4, 0, Math.PI, 0, true);
+  g.closePath();
+  g.fillStyle = dark;
+  g.fill();
+  // the sea god, tall over the basin
+  const s = q * 3.2, x = 0, y = by - bh;
   g.lineCap = "round";
-  const limb = (pts, w, style) => {
+  const limb = (pts, wd, style) => {
     g.beginPath();
     g.moveTo(pts[0][0], pts[0][1]);
     for (const q2 of pts.slice(1)) g.lineTo(q2[0], q2[1]);
     g.strokeStyle = style;
-    g.lineWidth = w;
+    g.lineWidth = wd;
     g.stroke();
   };
-  // legs apart, torso, head
-  limb([[x - s * 0.09, y], [x - s * 0.04, y - s * 0.45]], s * 0.09, dark);
-  limb([[x + s * 0.08, y], [x + s * 0.03, y - s * 0.45]], s * 0.09, lit);
-  limb([[x, y - s * 0.44], [x, y - s * 0.8]], s * 0.17, lit);
+  p.shadow(foot(0, by + bh, bw, bw), s * 0.9);
+  limb([[x - s * 0.07, y], [x - s * 0.03, y - s * 0.46]], s * 0.08, dark);
+  limb([[x + s * 0.06, y], [x + s * 0.02, y - s * 0.46]], s * 0.08, lit);
+  limb([[x, y - s * 0.44], [x, y - s * 0.8]], s * 0.15, lit);
   g.beginPath();
-  g.arc(x, y - s * 0.88, s * 0.075, 0, Math.PI * 2);
+  g.arc(x, y - s * 0.87, s * 0.065, 0, Math.PI * 2);
   g.fillStyle = lit;
   g.fill();
-  // right arm down holding a shell, left arm raised holding a fish
-  limb([[x + s * 0.06, y - s * 0.76], [x + s * 0.13, y - s * 0.5]], s * 0.06, dark);
+  // one arm down holding a shell, the other raised with a fish
+  limb([[x + s * 0.06, y - s * 0.76], [x + s * 0.12, y - s * 0.52]], s * 0.055, dark);
   g.beginPath();
-  g.arc(x + s * 0.14, y - s * 0.46, s * 0.05, 0, Math.PI * 2);
+  g.arc(x + s * 0.13, y - s * 0.48, s * 0.045, 0, Math.PI * 2);
   g.fillStyle = dark;
   g.fill();
-  limb([[x - s * 0.06, y - s * 0.76], [x - s * 0.16, y - s * 1.0]], s * 0.06, lit);
+  limb([[x - s * 0.06, y - s * 0.76], [x - s * 0.14, y - s * 0.99]], s * 0.055, lit);
   g.beginPath();
-  g.ellipse(x - s * 0.17, y - s * 1.1, s * 0.05, s * 0.13, -0.3, 0, Math.PI * 2);
+  g.ellipse(x - s * 0.15, y - s * 1.08, s * 0.045, s * 0.12, -0.3, 0, Math.PI * 2);
   g.fillStyle = lit;
   g.fill();
   g.lineCap = "butt";
-  // the fish's jet of water
-  if (p.detail >= 1) {
-    g.beginPath();
-    g.moveTo(x - s * 0.2, y - s * 1.22);
-    g.quadraticCurveTo(x - s * 0.45, y - s * 1.35, x - s * 0.55, y - s * 0.2);
-    g.strokeStyle = "rgba(220,240,250,.75)";
-    g.lineWidth = Math.max(p.px(0.6), s * 0.02);
-    g.stroke();
-  }
 }
 
 /** Turning Torso: nine stacked segments of a square, each turned a little further (90° in all), white, with
