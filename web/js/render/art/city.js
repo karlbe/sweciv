@@ -34,7 +34,7 @@
 //   Buildings are boxes with a lit top, a half-lit south-west face and a shaded south-east face (light from the
 //   upper left), cast shadows to the lower right (one fill, so overlaps don't darken twice), gable roofs, set-backs,
 //   crowns in the state colour, a spire on the tallest tower, windows at close zoom. Stockholm, Göteborg
-//   and Malmö get a landmark on a stone square (Tre Kronor, Poseidon, Turning Torso), with a lower skyline around it.
+//   and Malmö get a landmark on a stone square (Stadshuset, Poseidon, Turning Torso), as a small part of the town.
 //
 // Every tile is painted once into an offscreen sprite keyed by (city seed, class, colour, landmark, zoom bucket,
 // device scale) and blitted with drawImage afterwards; an LRU with a pixel budget bounds the memory. Close-zoom tiles
@@ -609,7 +609,7 @@ function gridLayout(cls, seed, R, Rpx, landmark) {
   const n = Math.ceil((R * 1.2) / L) + 1;
   const lots = [], fringe = [];
   const H = (id, salt) => hash01(seed * 7919 + id, salt);
-  const capR = landmark ? landmarkExtent(R, Rpx) : null;
+  const capR = landmark ? landmarkExtent(R, Rpx, landmark) : null;
   for (let u = -n; u <= n; u++) {
     for (let v = -n; v <= n; v++) {
       const [x, y] = iso(u * L, v * L);
@@ -660,29 +660,39 @@ function gridLayout(cls, seed, R, Rpx, landmark) {
 }
 
 // --- landmarks of the big kommuner -----------------------------------------------------------------------------------
-// Stockholm: the Tre Kronor castle (the old royal castle, burnt 1697) with three gold crowns on its tower spire;
+// Stockholm: Stadshuset, the city hall, with Tre Kronor (three gold crowns) on top of its tower by the water;
 // Göteborg: Carl Milles' Poseidon fountain on Götaplatsen; Malmö: Turning Torso, nine white segments twisting a
-// quarter turn on a steel spine. Each stands on a stone square kept free of blocks.
+// quarter turn on a steel spine. Each is a small part of the town, on a spot kept free of blocks.
 
-const LANDMARKS = { "0180": "kronor", "1480": "poseidon", "1280": "torso" };
-/** The landmark id of a city, or null. The capital gets Tre Kronor even under another id. */
+const LANDMARKS = { "0180": "stadshuset", "1480": "poseidon", "1280": "torso" };
+/** The landmark id of a city, or null. The capital gets Stadshuset even under another id. */
 export function landmarkOf(city) {
-  return LANDMARKS[city.id] || (isCapital(city) ? "kronor" : null);
+  return LANDMARKS[city.id] || (isCapital(city) ? "stadshuset" : null);
 }
 
-function landmarkExtent(R, Rpx) {
-  const q = R * 0.1 * Math.max(1, Math.min(1.5, 26 / Rpx)); // grows a bit when zoomed out, to stay legible
-  return { q, half: q * 2.9 };
+/** Size and place of a landmark (ground km): small, on a spot of its own off the centre, with the town's normal
+ *  skyline around it. */
+function landmarkExtent(R, Rpx, kind) {
+  const q0 = R * 0.1 * Math.max(1, Math.min(1.5, 26 / Rpx)); // grows a bit when zoomed out, to stay legible
+  const q = q0 * 0.5, u = -R * 0.3, v = R * 0.12;
+  const [ox, oy] = iso(u, v);
+  return { q, half: q * 2.4, u, v, ox, oy };
 }
 function reservedByLandmark(u, v, L, C) {
   const h = L * 0.5;
-  return Math.abs(u) - h < C.half && Math.abs(v) - h < C.half;
+  return Math.abs(u - C.u) - h < C.half && Math.abs(v - C.v) - h < C.half;
 }
 
 function paintLandmarkGround(p, C, kind) {
   const g = p.g;
   fillPoly(g, foot(0, 0, C.half, C.half), css(P.plaza));
   fillPoly(g, foot(0, 0, C.half * 0.82, C.half * 0.82), css(P.plazaInner));
+  if (kind === "stadshuset") {
+    // Riddarfjärden in front of the hall
+    const [N, E, S, W] = foot(0, 0, C.half, C.half);
+    const at = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    fillPoly(g, [at(S, W, 0.55), S, at(S, E, 0.55), at(S, N, 0.3)], "rgba(84,150,196,1)");
+  }
   if (kind === "poseidon") {
     // the fountain basin: a stone rim and water
     const rx = C.q * 1.7, ry = rx * 0.5;
@@ -719,62 +729,85 @@ function crown(g, x, y, w) {
   g.stroke();
 }
 
-/** Tre Kronor: a castle of four wings around a court, a tall square tower in the front wing, and a slim copper
- *  spire carrying three gold crowns, one above the other. */
-function drawTreKronor(p, q) {
+/** Stockholms stadshus: a long red-brick hall with green copper roofs around two courts, and its tall square brick
+ *  tower at the corner by the water, with a green copper lantern and the three gold crowns (Tre Kronor) on top. */
+function drawStadshuset(p, q) {
   const g = p.g;
-  const wall = [226, 214, 186], roof = [96, 116, 104];
-  const hw = q * 0.75; // wall height
-  const F = foot(0, 0, q * 1.9, q * 1.6);
-  p.shadow(F, hw * 1.4);
-  const b = p.box(F, 0, hw, wall);
-  // hipped roof: a low pyramid-ish cap over the wings
-  const c = [(b.N[0] + b.S[0]) / 2, (b.N[1] + b.S[1]) / 2 - q * 0.45];
-  const inset = (pt) => [pt[0] + (c[0] - pt[0]) * 0.55, pt[1] + (c[1] - pt[1]) * 0.55];
+  const brick = [164, 70, 48], copper = [104, 160, 136];
+  const hw = q * 0.8; // wall height
+  const F = foot(-q * 0.35, -q * 0.2, q * 1.9, q * 1.25);
+  p.shadow(F, hw * 1.3);
+  const b = p.box(F, 0, hw, brick);
+  // copper roofs: a low hipped cap around the edges, with the two courts left open
+  const c = [(b.N[0] + b.S[0]) / 2, (b.N[1] + b.S[1]) / 2 - q * 0.28];
+  const inset = (pt) => [pt[0] + (c[0] - pt[0]) * 0.42, pt[1] + (c[1] - pt[1]) * 0.42];
   const [Ni, Ei, Si, Wi] = [b.N, b.E, b.S, b.W].map(inset);
-  fillPoly(g, [b.N, b.E, Ei, Ni], css(shade(roof, 0.18)));
-  fillPoly(g, [b.W, b.N, Ni, Wi], css(shade(roof, 0.1)));
-  fillPoly(g, [b.W, b.S, Si, Wi], css(shade(roof, 0.05)));
-  fillPoly(g, [b.S, b.E, Ei, Si], css(shade(roof, -0.25)));
-  fillPoly(g, [Ni, Ei, Si, Wi], css(shade(P.plaza, -0.1))); // the inner court
+  fillPoly(g, [b.N, b.E, Ei, Ni], css(shade(copper, 0.12)));
+  fillPoly(g, [b.W, b.N, Ni, Wi], css(shade(copper, 0.05)));
+  fillPoly(g, [b.W, b.S, Si, Wi], css(shade(copper, 0.0)));
+  fillPoly(g, [b.S, b.E, Ei, Si], css(shade(copper, -0.25)));
+  // the two courts, side by side along A
+  const ctr = [(Ni[0] + Si[0]) / 2, (Ni[1] + Si[1]) / 2];
+  const lerp = (a, bb, t) => [a[0] + (bb[0] - a[0]) * t, a[1] + (bb[1] - a[1]) * t];
+  for (const [a0, a1] of [[0.08, 0.46], [0.54, 0.92]]) {
+    const W1 = lerp(Wi, Si, a0), W2 = lerp(Wi, Si, a1), N1 = lerp(Ni, Ei, a0), N2 = lerp(Ni, Ei, a1);
+    const sh = (pt) => lerp(pt, ctr, 0.18);
+    fillPoly(g, [sh(N1), sh(N2), sh(W2), sh(W1)].map((pt) => [pt[0], pt[1] + q * 0.05]), css(shade(P.plaza, -0.18)));
+  }
   if (p.detail >= 1) {
-    // window rows on the two visible faces
+    // tall arched windows on the two visible faces
     const [, E0, S0, W0] = F;
     g.beginPath();
-    for (const [a, bb] of [[W0, S0], [S0, E0]]) {
-      for (let k = 1; k < 9; k++) {
-        const t = k / 9;
-        const x = a[0] + (bb[0] - a[0]) * t, y = a[1] + (bb[1] - a[1]) * t;
-        g.moveTo(x, y - hw * 0.3);
-        g.lineTo(x, y - hw * 0.5);
-        g.moveTo(x, y - hw * 0.65);
-        g.lineTo(x, y - hw * 0.82);
+    for (const [a, bb, n] of [[W0, S0, 12], [S0, E0, 8]]) {
+      for (let k = 1; k < n; k++) {
+        const x = a[0] + (bb[0] - a[0]) * (k / n), y = a[1] + (bb[1] - a[1]) * (k / n);
+        g.moveTo(x, y - hw * 0.2);
+        g.lineTo(x, y - hw * 0.72);
       }
     }
-    g.strokeStyle = "rgba(60,50,40,.55)";
+    g.strokeStyle = "rgba(60,24,16,.6)";
     g.lineWidth = Math.max(p.px(0.6), q * 0.06);
     g.stroke();
   }
-  // the tower, on the front (SW) wing
-  const tx = (b.base[3][0] + b.base[2][0]) / 2 * 0.75, ty = (b.base[3][1] + b.base[2][1]) / 2 * 0.75;
-  const tw = q * 0.42, th = q * 2.6;
+  // the tower, on the front corner of the hall, by the water
+  const S0 = F[2];
+  const tx = S0[0] - q * 0.15, ty = S0[1] - q * 0.45;
+  const tw = q * 0.36, th = q * 3.6;
   const T = foot(tx, ty, tw, tw);
-  p.shadow(T, th + q * 2);
-  const t = p.box(T, 0, th, wall);
-  // a copper roof stage, then the spire
-  const top = [(t.N[0] + t.S[0]) / 2, (t.N[1] + t.S[1]) / 2];
-  const sH = q * 1.5, apex = [top[0], top[1] - sH];
-  fillPoly(g, [t.W, t.S, apex], css(shade(roof, 0.1)));
-  fillPoly(g, [t.S, t.E, apex], css(shade(roof, -0.28)));
-  // three crowns, stacked on the spire
-  const cw = Math.max(q * 0.75, p.px(4));
+  p.shadow(T, th + q * 1.6);
+  const t = p.box(T, 0, th, shade(brick, 0.04));
+  if (p.detail >= 1) {
+    // a row of tall openings near the top of the brick shaft
+    g.beginPath();
+    for (const [a, bb] of [[T[3], T[2]], [T[2], T[1]]]) {
+      for (const k of [0.3, 0.5, 0.7]) {
+        const x = a[0] + (bb[0] - a[0]) * k, y = a[1] + (bb[1] - a[1]) * k;
+        g.moveTo(x, y - th * 0.78);
+        g.lineTo(x, y - th * 0.94);
+      }
+    }
+    g.strokeStyle = "rgba(50,20,12,.7)";
+    g.lineWidth = Math.max(p.px(0.6), q * 0.05);
+    g.stroke();
+  }
+  // the copper lantern: a narrower green stage, then a short pointed cap
+  const lw = tw * 0.72, lh = q * 0.5;
+  const l = p.box(foot(tx, ty, lw, lw), th, lh, copper);
+  const lt = [(l.N[0] + l.S[0]) / 2, (l.N[1] + l.S[1]) / 2];
+  const apex = [lt[0], lt[1] - q * 0.55];
+  fillPoly(g, [l.W, l.S, apex], css(shade(copper, 0.08)));
+  fillPoly(g, [l.S, l.E, apex], css(shade(copper, -0.3)));
+  // the three crowns on a gilded pole: two side by side, one above
+  const cw = Math.max(q * 0.5, p.px(3.4));
   g.beginPath();
   g.moveTo(apex[0], apex[1]);
-  g.lineTo(apex[0], apex[1] - cw * 1.9);
+  g.lineTo(apex[0], apex[1] - cw * 1.3);
   g.strokeStyle = "#b8912e";
   g.lineWidth = Math.max(p.px(0.6), cw * 0.1);
   g.stroke();
-  for (let k = 0; k < 3; k++) crown(g, apex[0], apex[1] - cw * 0.2 - k * cw * 0.62, cw * (1 - k * 0.12));
+  crown(g, apex[0] - cw * 0.55, apex[1] - cw * 0.55, cw);
+  crown(g, apex[0] + cw * 0.55, apex[1] - cw * 0.55, cw);
+  crown(g, apex[0], apex[1] - cw * 1.25, cw);
 }
 
 /** Poseidon: a tall stone plinth in the basin and the bronze sea god on it, a fish raised in one hand. */
@@ -884,8 +917,20 @@ function drawTorso(p, q) {
 
 /** Items to draw in depth order for a landmark: [{y, draw()}]. */
 function landmarkItems(p, C, kind) {
-  const draw = kind === "poseidon" ? drawPoseidon : kind === "torso" ? drawTorso : drawTreKronor;
-  return [{ y: 0, draw: () => draw(p, C.q) }];
+  const draw = kind === "poseidon" ? drawPoseidon : kind === "torso" ? drawTorso : drawStadshuset;
+  return [{
+    y: C.oy,
+    draw: () => {
+      // drawn around (0, 0), moved to the landmark's spot (its shadows too)
+      const g = p.g, shadow = p.shadow;
+      p.shadow = (F, h) => shadow.call(p, F.map((pt) => [pt[0] + C.ox, pt[1] + C.oy]), h);
+      g.save();
+      g.translate(C.ox, C.oy);
+      draw(p, C.q);
+      g.restore();
+      p.shadow = shadow;
+    },
+  }];
 }
 
 // --- painting a whole tile ---------------------------------------------------------------------------------------
@@ -1019,12 +1064,17 @@ function paintGrid(p, cls, seed, Rpx, landmark) {
     g.setLineDash([]);
     g.restore();
   }
-  const C = landmark ? landmarkExtent(R, Rpx) : null;
-  if (C) paintLandmarkGround(p, C, landmark);
+  const C = landmark ? landmarkExtent(R, Rpx, landmark) : null;
+  if (C) {
+    p.g.save();
+    p.g.translate(C.ox, C.oy);
+    paintLandmarkGround(p, C, landmark);
+    p.g.restore();
+  }
 
   // 5. Everything that stands up.
   const items = [];
-  const hMax = R * (landmark ? Math.min(cls.height, 0.24) : cls.height); // the landmark stands out
+  const hMax = R * cls.height;
   const big = bh * p.s >= 6; // blocks big enough to subdivide (css px)
   let tallest = null;
   for (const l of lots) {
@@ -1684,7 +1734,7 @@ export function drawCityDot(ctx, x, y, R, { Rpx, s, capital = false, population 
   if (capital) drawCapitalLandmark(ctx, x, y - r * 0.05, r * 4.2, { s });
 }
 
-/** The capital marker used with dots: a small gold star (the full tile has Tre Kronor instead). */
+/** The capital marker used with dots: a small gold star (the full tile has Stadshuset instead). */
 export function drawCapitalLandmark(ctx, x, y, R, { s = 1 } = {}) {
   ctx.beginPath();
   star(ctx, x, y, Math.max(R * 0.2, 3.2 / s));
