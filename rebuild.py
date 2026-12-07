@@ -3,7 +3,7 @@ import importlib
 import sys
 import time
 
-CORE = ["world", "cities", "lenses", "resources", "states", "counties", "infrastructure", "wonders", "towns", "citizens", "districts", "catalog"]
+CORE = ["world", "cities", "lenses", "resources", "states", "counties", "infrastructure", "wonders", "towns", "lakes", "citizens", "districts", "catalog"]
 for name in sys.argv[1:] or CORE:
     try:
         mod = importlib.import_module(f"pipeline.build.{name}")

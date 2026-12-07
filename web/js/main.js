@@ -52,10 +52,10 @@ const SELECT_ANIM_MS = 33; // ~30 fps while a state's border highlight animates
 const isMobile = () => matchMedia("(max-width: 700px)").matches;
 
 async function main() {
-  const [world, cities, nation, lenses, sources, resources, statesData, townsData] = await Promise.all([
+  const [world, cities, nation, lenses, sources, resources, statesData, townsData, lakesData] = await Promise.all([
     loadJSON("world"), loadJSON("cities"), loadJSON("nation"),
     loadJSON("lenses", true), loadJSON("sources", true), loadJSON("resources", true), loadJSON("states", true),
-    loadJSON("towns", true),
+    loadJSON("towns", true), loadJSON("lakes", true),
   ]);
   const lensFile = lenses && Array.isArray(lenses.lenses) ? lenses : { vintage: "", groups: [], lenses: [] };
   const w = prepareWorld(world, cities, { resources });
@@ -65,6 +65,8 @@ async function main() {
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
     // towns.json: a kommun's other towns (small labels when zoomed in; render/banners.js)
     towns: Array.isArray(townsData?.towns) ? [...townsData.towns].sort((a, b) => b.population - a.population) : null,
+    // lakes.json: named lakes, labelled on the water (render/banners.js)
+    lakes: Array.isArray(lakesData?.lakes) ? lakesData.lakes : null,
   };
   const states = Array.isArray(statesData) ? statesData : null;
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));

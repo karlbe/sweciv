@@ -676,8 +676,53 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
 
     hits.push({ x, y: y - tab, w: width, h: height + tab, city, specialty: m.spec?.key ?? null });
   }
+  if (state.lakes && !focus) drawLakes(ctx, cam, grid, state.lakes, blocked, placed);
   if (state.towns && !focus) drawTowns(ctx, cam, grid, state.towns, minPop, blocked, placed, w);
   return hits;
+}
+
+/**
+ * Named lakes (lakes.json): an italic water-blue name on the lake, along its main axis for long lakes. A lake is
+ * named once it is about 70 px across on screen; bigger lakes get bigger type. Drawn after the city plates.
+ */
+function drawLakes(ctx, cam, grid, lakes, blocked, placed) {
+  ctx.save();
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  for (const lake of lakes) {
+    const span = Math.sqrt(lake.area_km2) * cam.scale; // rough size on screen, px
+    if (span < 70) continue;
+    const px = Math.round(Math.max(12, Math.min(24, 10 + span / 16)));
+    ctx.font = `italic 600 ${px}px ${SERIF}`;
+    const text = lake.name;
+    const tw = ctx.measureText(text).width + 0.12 * px * text.length;
+    const a = ((lake.angle || 0) * Math.PI) / 180;
+    // axis-aligned box around the rotated label, for collisions
+    const hw = (Math.abs(Math.cos(a)) * tw + Math.abs(Math.sin(a)) * px) / 2 + 4;
+    const hh = (Math.abs(Math.sin(a)) * tw + Math.abs(Math.cos(a)) * px) / 2 + 4;
+    // the middle of the lake, else the next lake hexes out (a city plate may cover the middle)
+    let sx = 0, sy = 0, rect = null;
+    for (const cell of [lake.cell, ...(lake.alt || [])]) {
+      [sx, sy] = cam.toScreen(grid.cx(cell), grid.cy(cell));
+      if (sx < -200 || sy < -100 || sx > cam.w + 200 || sy > cam.h + 100) continue;
+      const r = { x: sx - hw, y: sy - hh, w: 2 * hw, h: 2 * hh };
+      if (!blocked(r)) { rect = r; break; }
+    }
+    if (!rect) continue;
+    placed.push(rect);
+    ctx.save();
+    ctx.translate(sx, sy);
+    if (a) ctx.rotate(a);
+    if ("letterSpacing" in ctx) ctx.letterSpacing = `${(0.12 * px).toFixed(1)}px`;
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(10,40,66,0.75)";
+    ctx.strokeText(text, 0, 0);
+    ctx.fillStyle = "#d9f0ff";
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+  ctx.restore();
 }
 
 const TOWN_FONT = `italic 600 11px ${SERIF}`;
