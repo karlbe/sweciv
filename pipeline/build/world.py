@@ -50,6 +50,9 @@ LAND_MIN_ALT_M = -100
 # touches a mainland hex across a narrow strait (Kalmarsund is 4-5 km wide at Kalmar), the hex with less land
 # becomes sea.
 ISLAND_KOMMUNER = {"0885", "0840", "0980"}
+# Öland is often narrower than a hex, so most of its hexes are under half land and the island came out as a
+# one-hex string missing both ends. A hex whose land is all island-kommun land is land from this share up.
+ISLAND_MIN_LAND = 0.2
 RELIEF_TABLE = [
     {"id": FLAT, "name": "Flat", "rule": "Elevation standard deviation inside the hex under 30 m."},
     {"id": HILLS, "name": "Hills", "rule": "Elevation standard deviation ≥ 30 m, or mean elevation ≥ 500 m."},
@@ -333,6 +336,7 @@ def build() -> None:
     water = [OCEAN] * grid.size
     nmd_counts: list[Counter | None] = [None] * grid.size
     land_frac = [0.0] * grid.size
+    partial: dict[int, Counter] = {}  # under half land, but enough for an island hex (ISLAND_MIN_LAND)
     for i in range(grid.size):
         cx, cy = grid.center(*grid.col_row(i))
         probe7 = [nmd_at(cx + dx, cy + dy) for dx, dy in offsets]
@@ -378,6 +382,28 @@ def build() -> None:
                 nmd_counts[i] = counts
         else:
             water[i] = LAKE if lake + f_lake > sea + f_sea else OCEAN
+            if land_frac[i] >= ISLAND_MIN_LAND and se_land > 0 and not f_land:
+                partial[i] = counts
+
+    # Island kommuner keep their partly-land hexes (ISLAND_MIN_LAND): only where every sampled land point
+    # (every 4th lattice point that NMD calls land) lies in an island kommun.
+    island_idx = {j for j, k in enumerate(kommuner) if k["code"] in ISLAND_KOMMUNER}
+    grown = 0
+    for i, counts in partial.items():
+        cx, cy = grid.center(*grid.col_row(i))
+        ks = set()
+        for ox, oy in lattice[::4]:
+            v = nmd_at(cx + ox, cy + oy)
+            if v is None or v in (NMD_LAKE, NMD_SEA):
+                continue
+            ks.add(kommun_idx.locate(cx + ox, cy + oy))
+        ks.discard(-1)
+        if ks and ks <= island_idx:
+            water[i] = LAND
+            owner[i] = 0
+            nmd_counts[i] = counts
+            grown += 1
+    print(f"    {grown} partly-land island hexes kept as land (Öland, Gotland)")
 
     # --- kommun and län for Swedish land cells -------------------------------------------------------
     county = [-1] * grid.size

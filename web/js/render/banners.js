@@ -676,5 +676,44 @@ export function drawBanners(ctx, cam, w, state, yields, nation = state.nation) {
 
     hits.push({ x, y: y - tab, w: width, h: height + tab, city, specialty: m.spec?.key ?? null });
   }
+  if (state.towns && !focus) drawTowns(ctx, cam, grid, state.towns, minPop, blocked, placed, w);
   return hits;
+}
+
+const TOWN_FONT = `italic 600 11px ${SERIF}`;
+
+/**
+ * A kommun's other towns (towns.json): a dot and an italic name, after the city plates and never over them. They
+ * share the cities' population floor, so a town shows from the zoom at which a kommun of its size gets a plate.
+ */
+function drawTowns(ctx, cam, grid, towns, minPop, blocked, placed, w) {
+  ctx.save();
+  ctx.font = TOWN_FONT;
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  for (const town of towns) {
+    if (town.population < minPop) break; // sorted by population
+    const [sx, sy] = cam.toScreen(grid.cx(town.cell), grid.cy(town.cell));
+    if (sx < -100 || sy < -30 || sx > cam.w + 100 || sy > cam.h + 30) continue;
+    const tw = Math.ceil(ctx.measureText(town.name).width);
+    const rect = { x: sx - 5, y: sy - 9, w: tw + 14, h: 18 };
+    if (blocked(rect)) continue;
+    placed.push(rect);
+    const dimmed = w.dim && w.dim[town.cell];
+    if (dimmed) ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#f4ead2";
+    ctx.strokeStyle = "rgba(20,14,6,0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(16,12,6,0.8)";
+    ctx.strokeText(town.name, sx + 7, sy);
+    ctx.fillStyle = "#f4ead2";
+    ctx.fillText(town.name, sx + 7, sy);
+    ctx.globalAlpha = 1;
+  }
+  ctx.restore();
 }
