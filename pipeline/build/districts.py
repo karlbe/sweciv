@@ -79,7 +79,7 @@ CATALOG = [
        {"J": ("IT & media", "IT och media"), "M+N": ("Business & research services", "Företagstjänster"),
         "P": ("Education", "Utbildning")},
        ("scientific", "Knowledge kommun", "Kunskapskommun"),
-       {"J": ("Tech kommun", "Teknikkommun"), "M+N": ("Knowledge kommun", "Kunskapskommun"), "P": ("College kommun", "Universitetskommun")},
+       {"J": ("Tech kommun", "Teknikkommun"), "M+N": ("Knowledge kommun", "Kunskapskommun"), "P": ("Education kommun", "Utbildningskommun")},
        "Knowledge work: IT and media (J), professional, scientific and business support services (M+N) and "
        "education (P).",
        "Kunskapsarbete: IT och media (J), företagstjänster, forskning och stödtjänster (M+N) samt utbildning (P).",
