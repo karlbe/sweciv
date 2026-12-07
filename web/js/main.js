@@ -684,9 +684,14 @@ async function main() {
 
   const search = initSearch({
     cities,
+    towns: (state.towns || []).map((tw) => ({ ...tw, metro: cities.find((c) => (c.counties || []).includes(tw.kommun)) })),
     states: w.raw.states.map((s, i) => ({ name: states?.[i]?.name || s.name, abbr: s.abbr, population: states?.[i]?.population })),
     onPick(r) {
-      if (r.kind === "city") selectCity(r.city, { fly: true });
+      if (r.kind === "town") {
+        // a kommun inside a metro: open the metro, zoomed in on the kommun's own label
+        selectCity(r.city, { fly: false });
+        flyToVisible(w.grid.cx(r.town.cell), w.grid.cy(r.town.cell), Math.min(cam.maxScale, Math.max(cam.scale, 4)));
+      } else if (r.kind === "city") selectCity(r.city, { fly: true });
       else selectState(r.index, { fly: true });
     },
   });

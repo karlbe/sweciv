@@ -7,7 +7,8 @@ const norm = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toL
 const MAX = 8;
 
 /**
- * opts: {cities, states (list of {name, abbr, population?}), onPick({kind:'city'|'state', city?, index?})}
+ * opts: {cities, towns? (towns.json entries with .metro = their city), states (list of {name, abbr, population?}),
+ *   onPick({kind:'city'|'town'|'state', city?, town?, index?})}
  */
 export function initSearch(opts) {
   const input = document.getElementById("search-input");
@@ -23,6 +24,12 @@ export function initSearch(opts) {
   for (const c of opts.cities || []) {
     entries.push({ kind: "city", city: c, name: c.name, n: norm(c.name), full: norm(c.full), pop: c.population || 0,
       sub: c.full || "", label: c.name });
+  }
+  // kommuner merged into a metro (Härryda in Storgöteborg): found by name, shown with their metro
+  for (const tw of opts.towns || []) {
+    if (!tw.metro) continue;
+    entries.push({ kind: "town", town: tw, city: tw.metro, name: tw.name, n: norm(tw.name), full: norm(tw.town),
+      pop: 0 /* only the main town's GeoNames figure is known, not the kommun's */, sub: tw.metro.full || tw.metro.name, label: tw.name });
   }
   (opts.states || []).forEach((s, index) => {
     if (!s) return;
@@ -91,7 +98,7 @@ export function initSearch(opts) {
     close();
     input.value = "";
     input.blur();
-    opts.onPick(e.kind === "city" ? { kind: "city", city: e.city } : { kind: "state", index: e.index });
+    opts.onPick(e.kind === "state" ? { kind: "state", index: e.index } : { kind: e.kind, city: e.city, town: e.town });
   }
 
   function close() {
