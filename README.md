@@ -1,5 +1,7 @@
 # sweciv: Sverige som strategispel, byggt av öppna data
 
+**Spela: [sweciv.kalpdal.eu](https://sweciv.kalpdal.eu/)**
+
 Det verkliga Sverige ritat som en turordningsbaserad strategispelskarta: hexterräng från Naturvårdsverkets
 marktäckedata (NMD) och ETOPO1, 290 kommuner och 21 län, städer med avkastning från SCB:s statistik, riksdagsvalet,
 linser, en stadsvy och ett råd av rådgivare. Gränssnittet är på svenska med engelska som val (EN-knappen eller `#lang=en`).
