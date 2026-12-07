@@ -166,6 +166,11 @@ def cmd_serve(port=8765):
                           ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json",
                           ".css": "text/css", ".svg": "image/svg+xml", ".html": "text/html"}
 
+        def end_headers(self):
+            # Dev server: always revalidate, so rebuilt data and code show on a plain reload.
+            self.send_header("Cache-Control", "no-cache")
+            super().end_headers()
+
     handler = functools.partial(Handler, directory=str(WEB))
     with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as srv:
         print(f"serving web/ at http://127.0.0.1:{port}")
