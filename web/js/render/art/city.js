@@ -795,72 +795,82 @@ function drawStadshuset(p, q) {
   crown(g, apex[0], apex[1] - cw * 1.25, cw);
 }
 
-/** Poseidon on Götaplatsen: a raised round basin (a low stone wall around the water), six small bronze sea
- *  creatures spouting toward the middle, and the tall bronze sea god standing low in it on a rough base, a fish
- *  held up in one hand and a shell in the other. */
+/** Poseidon on Götaplatsen: a tall round basin of green-patinated bronze (vertical drip streaks), small bronze
+ *  sea creatures with riders on its rim, and the sea god standing just above the rim in a wide stride: a big fish
+ *  held upright against one shoulder, the other arm raised out to the side with a shell bowl at head height. */
 function drawPoseidon(p, q) {
   const g = p.g;
-  const stone = [200, 192, 172], bronze = [64, 92, 78];
-  const lit = css(shade(bronze, 0.2)), dark = css(shade(bronze, -0.25));
-  // the basin: wall (front half) and water
-  const rx = q * 2.0, ry = rx * 0.5, wh = q * 0.28;
+  const bronze = [70, 104, 90];
+  const lit = css(shade(bronze, 0.22)), mid = css(bronze), dark = css(shade(bronze, -0.28));
+  // the basin: a bronze wall (front half), its rim, then the water
+  const rx = q * 1.9, ry = rx * 0.5, wh = q * 0.75;
   g.beginPath();
   g.ellipse(0, 0, rx, ry, 0, 0, Math.PI);
   g.lineTo(-rx, -wh);
   g.ellipse(0, -wh, rx, ry, 0, Math.PI, 0, true);
   g.closePath();
   const wg = g.createLinearGradient(-rx, 0, rx, 0);
-  wg.addColorStop(0, css(shade(stone, 0.05)));
-  wg.addColorStop(1, css(shade(stone, -0.35)));
+  wg.addColorStop(0, css(shade(bronze, 0.12)));
+  wg.addColorStop(0.5, css(shade(bronze, -0.05)));
+  wg.addColorStop(1, css(shade(bronze, -0.42)));
   g.fillStyle = wg;
   g.fill();
+  if (p.detail >= 1) {
+    // drip streaks and a darker foot band
+    g.beginPath();
+    for (let k = 1; k < 16; k++) {
+      const a = Math.PI - (k * Math.PI) / 16;
+      const x = Math.cos(a) * rx, y = Math.sin(a) * ry;
+      g.moveTo(x, y - wh * 0.92);
+      g.lineTo(x, y - wh * (0.25 + 0.3 * ((k * 7) % 5) / 5));
+    }
+    g.strokeStyle = "rgba(30,50,40,.35)";
+    g.lineWidth = Math.max(p.px(0.4), q * 0.03);
+    g.stroke();
+    g.beginPath();
+    g.ellipse(0, -wh * 0.12, rx, ry, 0, 0.05, Math.PI - 0.05);
+    g.strokeStyle = "rgba(25,40,32,.6)";
+    g.lineWidth = Math.max(p.px(0.6), wh * 0.12);
+    g.stroke();
+  }
   g.beginPath();
   g.ellipse(0, -wh, rx, ry, 0, 0, Math.PI * 2);
-  g.fillStyle = css(shade(stone, 0.12));
+  g.fillStyle = css(shade(bronze, 0.05));
   g.fill();
   g.beginPath();
-  g.ellipse(0, -wh, rx * 0.88, ry * 0.88, 0, 0, Math.PI * 2);
+  g.ellipse(0, -wh, rx * 0.9, ry * 0.9, 0, 0, Math.PI * 2);
   const w = g.createRadialGradient(-rx * 0.3, -wh - ry * 0.3, 0, 0, -wh, rx);
-  w.addColorStop(0, "rgba(156,206,230,1)");
-  w.addColorStop(1, "rgba(70,130,176,1)");
+  w.addColorStop(0, "rgba(150,196,214,1)");
+  w.addColorStop(1, "rgba(66,120,150,1)");
   g.fillStyle = w;
   g.fill();
-  // six small sea creatures around the edge, each with a jet toward the middle (back ones first)
+  // small creatures with riders on the rim (back ones first)
+  const sr = Math.max(q * 0.15, p.px(1.1));
   const ring = [0, 1, 2, 3, 4, 5].map((k) => {
-    const a = (k / 6) * Math.PI * 2 + 0.3;
-    return [Math.cos(a) * rx * 0.66, -wh + Math.sin(a) * ry * 0.66];
+    const a = (k / 6) * Math.PI * 2 + 0.5;
+    return [Math.cos(a) * rx * 0.93, -wh + Math.sin(a) * ry * 0.93, Math.cos(a) < 0 ? -1 : 1];
   }).sort((a, b) => a[1] - b[1]);
-  const sr = Math.max(q * 0.14, p.px(1.1));
-  for (const [x, y] of ring) {
-    if (p.detail >= 1) {
-      g.beginPath();
-      g.moveTo(x, y - sr * 1.6);
-      g.quadraticCurveTo(x * 0.5, y - sr * 4.5, x * 0.18, -wh + (y + wh) * 0.2);
-      g.strokeStyle = "rgba(225,242,250,.7)";
-      g.lineWidth = Math.max(p.px(0.5), sr * 0.25);
-      g.stroke();
-    }
-    g.beginPath();
-    g.ellipse(x, y - sr * 0.7, sr * 0.6, sr, 0, 0, Math.PI * 2);
+  const fig = (x, y, dir) => {
+    g.beginPath(); // the fish or sea horse, arched
+    g.ellipse(x, y - sr * 0.45, sr * 1.0, sr * 0.38, dir * -0.5, 0, Math.PI * 2);
     g.fillStyle = dark;
     g.fill();
-    g.beginPath();
-    g.ellipse(x - sr * 0.15, y - sr * 0.95, sr * 0.3, sr * 0.55, 0, 0, Math.PI * 2);
-    g.fillStyle = lit;
+    g.beginPath(); // the rider
+    g.ellipse(x - dir * sr * 0.2, y - sr * 1.05, sr * 0.22, sr * 0.5, dir * 0.4, 0, Math.PI * 2);
+    g.fillStyle = mid;
     g.fill();
-  }
-  // a low, rough bronze base rising out of the water
-  const by = -wh, bw = q * 0.34, bh = q * 0.32;
+  };
+  for (const [x, y, dir] of ring) fig(x, y, dir);
+  // a low base just above the water, and the god on it
+  const by = -wh - q * 0.12;
   g.beginPath();
-  g.ellipse(0, by, bw, bw * 0.5, 0, 0, Math.PI);
-  g.lineTo(-bw * 0.8, by - bh);
-  g.ellipse(0, by - bh, bw * 0.8, bw * 0.4, 0, Math.PI, 0, true);
-  g.closePath();
+  g.ellipse(0, by + q * 0.08, q * 0.32, q * 0.14, 0, 0, Math.PI * 2);
   g.fillStyle = dark;
   g.fill();
-  // the sea god, tall over the basin
-  const s = q * 3.2, x = 0, y = by - bh;
+  const s = q * 3.3, x = 0, y = by;
+  p.shadow(foot(0, by + wh, q * 0.3, q * 0.3), s * 0.9);
   g.lineCap = "round";
+  g.lineJoin = "round";
   const limb = (pts, wd, style) => {
     g.beginPath();
     g.moveTo(pts[0][0], pts[0][1]);
@@ -869,25 +879,41 @@ function drawPoseidon(p, q) {
     g.lineWidth = wd;
     g.stroke();
   };
-  p.shadow(foot(0, by + bh, bw, bw), s * 0.9);
-  limb([[x - s * 0.07, y], [x - s * 0.03, y - s * 0.46]], s * 0.08, dark);
-  limb([[x + s * 0.06, y], [x + s * 0.02, y - s * 0.46]], s * 0.08, lit);
-  limb([[x, y - s * 0.44], [x, y - s * 0.8]], s * 0.15, lit);
+  // legs in a wide stride
+  limb([[x - s * 0.13, y], [x - s * 0.08, y - s * 0.24], [x - s * 0.04, y - s * 0.47]], s * 0.075, dark);
+  limb([[x + s * 0.12, y], [x + s * 0.08, y - s * 0.24], [x + s * 0.03, y - s * 0.47]], s * 0.075, lit);
+  // torso and head (turned toward the fish), with a cap
+  limb([[x, y - s * 0.45], [x - s * 0.01, y - s * 0.8]], s * 0.15, lit);
   g.beginPath();
-  g.arc(x, y - s * 0.87, s * 0.065, 0, Math.PI * 2);
+  g.arc(x - s * 0.02, y - s * 0.87, s * 0.06, 0, Math.PI * 2);
   g.fillStyle = lit;
   g.fill();
-  // one arm down holding a shell, the other raised with a fish
-  limb([[x + s * 0.06, y - s * 0.76], [x + s * 0.12, y - s * 0.52]], s * 0.055, dark);
   g.beginPath();
-  g.arc(x + s * 0.13, y - s * 0.48, s * 0.045, 0, Math.PI * 2);
+  g.ellipse(x - s * 0.02, y - s * 0.915, s * 0.06, s * 0.03, 0, Math.PI, 0);
   g.fillStyle = dark;
   g.fill();
-  limb([[x - s * 0.06, y - s * 0.76], [x - s * 0.14, y - s * 0.99]], s * 0.055, lit);
+  // the arm out to the side and up, with the shell bowl at head height
+  limb([[x + s * 0.06, y - s * 0.77], [x + s * 0.2, y - s * 0.74], [x + s * 0.27, y - s * 0.92]], s * 0.05, lit);
   g.beginPath();
-  g.ellipse(x - s * 0.15, y - s * 1.08, s * 0.045, s * 0.12, -0.3, 0, Math.PI * 2);
+  g.ellipse(x + s * 0.28, y - s * 0.96, s * 0.075, s * 0.035, -0.15, 0, Math.PI);
+  g.fillStyle = mid;
+  g.fill();
+  g.beginPath();
+  g.ellipse(x + s * 0.28, y - s * 0.96, s * 0.075, s * 0.02, -0.15, 0, Math.PI * 2);
   g.fillStyle = lit;
   g.fill();
+  // the big fish held upright against the other shoulder, tail down
+  g.beginPath();
+  g.ellipse(x - s * 0.12, y - s * 0.74, s * 0.06, s * 0.19, 0.12, 0, Math.PI * 2);
+  g.fillStyle = mid;
+  g.fill();
+  g.beginPath();
+  g.moveTo(x - s * 0.09, y - s * 0.56);
+  g.lineTo(x - s * 0.15, y - s * 0.48);
+  g.lineTo(x - s * 0.04, y - s * 0.5);
+  g.closePath();
+  g.fill();
+  limb([[x - s * 0.06, y - s * 0.77], [x - s * 0.1, y - s * 0.66]], s * 0.05, dark); // the hand on the fish
   g.lineCap = "butt";
 }
 
