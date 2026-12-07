@@ -20,7 +20,7 @@ from ..core.store import load_interim, save_interim, write_web
 REQUIRES = ["se_boundaries", "scb", "natural_earth", "etopo", "nmd"]
 PRODUCES = ["_world", "world.json"]
 
-HEX_RADIUS_KM = 7.0
+HEX_RADIUS_KM = 5.6
 MARGIN_KM = 220.0
 
 # Cell owner codes (besides län index >= 0)
@@ -60,7 +60,7 @@ RELIEF_TABLE = [
     {"id": PEAKS, "name": "Peaks", "rule": "Mean elevation ≥ 1,000 m or highest point ≥ 1,600 m (the high fjäll: Kebnekaise, Sarek, Helags)."},
 ]
 RELIEF_NOTE = (
-    "From ETOPO1 samples (about 1.5 × 3.7 km apart, 25-40 per hex) with altitude ≥ -100 m, so bays and sea floor "
+    "From ETOPO1 samples (about 1.5 × 3.7 km apart, 16-26 per hex) with altitude ≥ -100 m, so bays and sea floor "
     "don't count. Scandinavia's mountains are old and rounded, so the thresholds are lower than for younger ranges. "
     "Water hexes are always flat."
 )
@@ -442,18 +442,19 @@ def build() -> None:
         owner[i] = kommun_lan[county[i]]
     print(f"    {nearest_used} Swedish land hexes took the nearest kommun (outline gaps)")
 
-    # Kommuner that own no hex: give each the hex nearest its centroid that it has a sample in, so every
-    # kommun shows up on the map (small island and inner-city kommuner).
-    # A hex is only taken from a kommun that keeps at least two others.
+    # Kommuner that own no hex: give each the hex nearest its centroid, so every kommun shows up on the map, close
+    # to where it is (small island and inner-city kommuner: Solna, Sundbyberg, Lidingö...). Distance alone decides;
+    # preferring a hex with one of the kommun's samples in it sent some 20-35 km off. A hex is only taken from a
+    # kommun that keeps at least one other.
     for _ in range(3):
         n_owned = Counter(county)
         for j in range(len(kommuner)):
             if n_owned[j]:
                 continue
-            cand = [i for i in range(grid.size) if owner[i] >= 0 and n_owned[county[i]] >= 3]
+            cand = [i for i in range(grid.size) if owner[i] >= 0 and n_owned[county[i]] >= 2]
             if not cand:
                 continue
-            i = min(cand, key=lambda i: (j not in county_samples[i], math.dist(grid.center(*grid.col_row(i)), centroids[j])))
+            i = min(cand, key=lambda i: math.dist(grid.center(*grid.col_row(i)), centroids[j]))
             n_owned[county[i]] -= 1
             n_owned[j] += 1
             county[i] = j

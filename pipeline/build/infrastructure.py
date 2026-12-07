@@ -28,7 +28,7 @@ from ..core.store import load_interim, load_interim_payload, write_web
 REQUIRES = ["_world", "natural_earth_roads", "natural_earth"]
 PRODUCES = ["infrastructure.json"]
 
-SAMPLE_KM = 2.0  # hexes are 7 km: sample finer than the US build's 4 km
+SAMPLE_KM = 2.0  # hexes are 5.6 km: sample finer than the US build's 4 km
 MAJOR_MAX_SCALERANK = 6
 HIGHWAY_MAX_SCALERANK = 8  # plus Major/Secondary Highway features up to this rank
 HIGHWAY_TYPES = ("Major Highway", "Secondary Highway")

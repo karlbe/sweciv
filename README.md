@@ -17,7 +17,7 @@ by a small Python pipeline that uses only the standard library, from public down
 
 ## What's in it
 
-- **The map.** Sweden cut into hexes with a 7 km radius (a 92 × 189 grid), each assigned to the kommun and län that covers most of it.
+- **The map.** Sweden cut into hexes with a 5.6 km radius (a 114 × 235 grid), each assigned to the kommun and län that covers most of it.
   Painted terrain: forest, farmland, mountain heath, wetland, built-up land, lakes and coast, with relief and
   hill-shading. Öland and Gotland are kept as whole islands, separate from the mainland. All art is drawn in code.
 - **Cities and towns.** All 290 kommuner, with the three metropolitan areas (Stockholm, Göteborg and Malmö) merged
