@@ -49,17 +49,18 @@ export function initPedia(data) {
       <h4>Om projektet</h4>
       <p>Bygger på <a href="https://karpathy.ai/usaciv" target="_blank" rel="noopener">usaciv</a> av Andrej Karpathy, samma karta över USA (MIT-licens). Omarbetad för Sverige av Karl Bernstål med Claude.</p>
       <p>Källkod: <a href="https://github.com/karlbe/sweciv" target="_blank" rel="noopener">github.com/karlbe/sweciv</a></p>`,
-      `<p>This is the real Sweden, drawn like a strategy game. Nothing is invented: every tile, city and number comes
+      `<p>This is the real Sweden, drawn like a strategy game. Nothing is invented: every tile, kommun and number comes
       from public data, listed under <i>Sources</i>.</p>
       <h4>How it's built</h4>
       <p>Sweden is projected (Albers equal-area) and cut into ${g.cols}×${g.rows} hexes, each ${num(g.radius * 2)} km corner to
       corner. Each hex belongs to the kommun (municipality) and län (county) that covers most of it. Land, water and land
       cover come from the National Land Cover Database (NMD), elevation and relief from ETOPO1.</p>
-      <p><b>Cities</b> are the kommuner, named and placed at their main town. The three metropolitan areas are merged:
-      Greater Stockholm (all of Stockholm län), Greater Gothenburg and Greater Malmö. Their numbers cover the whole kommun or
-      metro area, not just the built-up town.</p>
+      <p>The places with banners are <b>kommuner</b> (municipalities), not cities: each is shown at its main town and
+      under its name, but its numbers cover the whole kommun, countryside included. The three metropolitan areas are
+      merged: Greater Stockholm (all of Stockholm län), Greater Gothenburg and Greater Malmö. Places with only a name are
+      other towns of the kommun, with no numbers of their own.</p>
       <h4>Controls</h4>
-      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a city or a län to open it ·
+      <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a kommun or a län to open it ·
       / or Ctrl K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>
       <p>The address bar always holds a link to what you're looking at (lens, selection and view); use <i>Share</i> to copy it
       or to download a picture.</p>
@@ -91,9 +92,9 @@ export function initPedia(data) {
       samma tabeller som kommunerna (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; BRP från ${esc(data.nation.gdp_vintage)}` : ""}),
       inte summan av kommunerna på kartan, så allt räknas med.</p>
       <p><b>Rangordningen</b> ("#3 av ${nLan}") jämför Sveriges ${nLan} län; 1 är störst.</p>`,
-      `<p>Click any land hex without a city to open its län. A län's numbers are the län totals and medians from the same
-      tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
-      not the sum of its cities, so rural areas count too.</p>
+      `<p>Click any land hex without a kommun banner to open its län. A län's numbers are the län totals and medians from the same
+      tables as the kommuner (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),
+      not the sum of the kommuner on the map, so everything counts.</p>
       <p><b>Ranks</b> ("#3 of ${nLan}") compare Sweden's ${nLan} län (counties); 1 is the largest.</p>`)}
       ${data.states ? "" : `<p class="muted">${t("Län statistics are not in this data build (states.json is missing).")}</p>`}`,
     Terrain: () => {

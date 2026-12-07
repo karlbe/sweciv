@@ -87,8 +87,9 @@ FIELDS = [
     F("forest", "Forest", "pct", "share of land", source="nmd", label_sv="Skog", unit_sv="andel av marken"),
     F("crop", "Farmland", "pct", "share of land", source="nmd", label_sv="Åkermark", unit_sv="andel av marken"),
     F("developed", "Built-up", "pct", "share of land", source="nmd", label_sv="Bebyggd mark", unit_sv="andel av marken"),
-    F("cbsa", "City", "text", "", description="The cities.json id of the kommun's city (its metro, or itself).",
-      label_sv="Stad"),
+    F("cbsa", "Map kommun", "text", "", description="The cities.json id of the kommun's place on the map (its metropolitan "
+      "area, or itself).", label_sv="Kartans kommun", description_sv="Id i cities.json för kommunens plats på kartan "
+      "(dess storstadsområde, eller kommunen själv)."),
     F("cell", "Hex", "int", "", description="A representative hex of the kommun.", label_sv="Hex"),
 ]
 

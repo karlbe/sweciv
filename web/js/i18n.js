@@ -28,15 +28,21 @@ export const LOCALE = isSv ? "sv-SE" : "en-GB";
 document.documentElement.lang = LANG;
 
 const SV = Object.create(null);
+const EN = Object.create(null); // English wording that differs from the source text (en.js)
 
 /** Register Swedish translations: {"English text": "Svensk text"}. Later entries win. */
 export function addStrings(dict) {
   Object.assign(SV, dict);
 }
 
+/** Register English rewordings of source strings: {"source text": "English text"} (used when the language is English). */
+export function addEnglish(dict) {
+  Object.assign(EN, dict);
+}
+
 /** Translate an English UI string; `{name}` placeholders are filled from `vars`. */
 export function t(en, vars) {
-  let s = isSv && SV[en] != null ? SV[en] : en;
+  let s = isSv ? (SV[en] != null ? SV[en] : en) : EN[en] != null ? EN[en] : en;
   if (vars) s = s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] != null ? String(vars[k]) : m));
   return s;
 }

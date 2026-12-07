@@ -1,4 +1,5 @@
 import "./sv.js"; // first: registers Swedish strings before any module evaluates t()
+import "./en.js"; // English rewordings (the map's places are kommuner, not cities)
 import { Camera } from "./camera.js";
 import { prepareWorld, applyLens, stateIndex } from "./world.js";
 import * as mapRender from "./render/map.js";
