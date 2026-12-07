@@ -13,9 +13,9 @@ import { t } from "../../i18n.js";
 
 // Labels and titles are English source text, translated with t() when the switches are added.
 const TOGGLES = [
-  { id: "roads", src: "infrastructure", label: "Roads", icon: "t-road", def: true, title: "Motorways and major roads (Natural Earth, as map art)", layers: ["roads"] },
-  { id: "rail", src: "infrastructure", label: "Railways", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
-  { id: "hubs", src: "infrastructure", label: "Ports & airports", icon: "d-harbor", def: true, title: "Principal ports by tonnage, the main passenger and cargo airports", layers: ["hubs"] },
+  { id: "roads", src: "infrastructure", keys: ["roads"], label: "Roads", icon: "t-road", def: true, title: "Motorways and major roads (Natural Earth, as map art)", layers: ["roads"] },
+  { id: "rail", src: "infrastructure", keys: ["rail"], label: "Railways", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
+  { id: "hubs", src: "infrastructure", keys: ["ports", "airports"], label: "Ports & airports", icon: "d-harbor", def: true, title: "Principal ports by tonnage, the main passenger and cargo airports", layers: ["hubs"] },
   { id: "military", src: "military", label: "Military", icon: "m-army", def: true, title: "Defence installations as forts, the largest training areas as restricted ground", layers: ["forts", "restricted", "plates"] },
   { id: "wonders", src: "wonders", label: "Wonders", icon: "w-landmark", def: true, title: "Most-visited parks, top research universities and curated landmarks", layers: ["wonders", "protected", "plates"] },
   { id: "trade", src: "trade", label: "Trade routes", icon: "t-trade", def: false, title: "The largest freight flows between län (model estimates)", layers: ["trade"] },
@@ -45,7 +45,7 @@ export function install(app) {
   const hasContent = (d) => d != null && typeof d === "object" && Object.values(d).some(hasList);
   const apply = (name, data) => {
     model.setData(name, data);
-    if (hasContent(data)) for (const tg of TOGGLES) if (tg.src === name) addToggle(tg);
+    for (const tg of TOGGLES) if (tg.src === name && (tg.keys ? data != null && tg.keys.some((k) => hasList(data[k])) : hasContent(data))) addToggle(tg);
     app.requestDraw();
   };
   for (const name of ["infrastructure", "military", "wonders", "trade"]) {

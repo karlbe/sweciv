@@ -95,7 +95,9 @@ class NaturalEarthRoads(Source):
         roads, rail, types = [], [], {}
         for f in load_geojson(self.raw_dir / self._path("ne_10m_roads")):
             p = f["properties"]
-            if p.get("sov_a3") != "SWE" or p.get("featurecla") == "Ferry":
+            # European roads carry no country code (sov_a3 is empty): keep Europe in the map window; the builder
+            # clips to Swedish land.
+            if p.get("continent") != "Europe" or p.get("featurecla") == "Ferry":
                 continue
             types[p.get("type")] = types.get(p.get("type"), 0) + 1
             if p.get("type") == "Ferry Route":
@@ -107,6 +109,7 @@ class NaturalEarthRoads(Source):
                 "level": p.get("level") or None,          # Interstate | Federal | State | None
                 "type": p.get("type") or None,            # Major Highway, Secondary Highway, Beltway, ...
                 "name": (str(p.get("name")).strip() or None) if p.get("name") not in (None, "") else None,
+                "label": (str(p.get("label")).strip() or None) if p.get("label") not in (None, "") else None,  # "E4"
                 "expressway": 1 if p.get("expressway") == 1 else 0,
                 "scalerank": p.get("scalerank"),
                 "lines": [[(round(x, 4), round(y, 4)) for x, y in ln] for ln in lines],
@@ -118,7 +121,7 @@ class NaturalEarthRoads(Source):
             if lines:
                 rail.append({"scalerank": p.get("scalerank"), "category": p.get("category"),
                              "lines": [[(round(x, 4), round(y, 4)) for x, y in ln] for ln in lines]})
-        print(f"    {len(roads)} Swedish road features ({types}), {len(rail)} rail features in the map window")
+        print(f"    {len(roads)} European road features in the map window ({types}), {len(rail)} rail features")
         return {
             "vintage": f"Natural Earth {TAG} (1:10m)",
             "_files": [self._path(n) for n in self.FILES],

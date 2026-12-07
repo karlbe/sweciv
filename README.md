@@ -27,6 +27,8 @@ by a small Python pipeline that uses only the standard library, from public down
   Torneträsk for SMHI's area, depth, volume and water level.
 - **Yields.** The top bar and the city banners show Food, Production, Gold (GDP), Science and Culture. Gold is
   regional GDP. The others are job counts by industry, from SCB. Click a yield for a report with leaderboards.
+- **Roads and railways.** The E-roads, main national roads and rail lines from Natural Earth, as map art. Turn
+  them on and off in the Map menu.
 - **Resources.** Hydroelectric stations and wind farms from the Global Power Plant Database.
 - **Lenses.** 22 of them: population, growth, age, share over 65, born abroad, income, disposable income, house
   prices, unemployment, GDP per resident, higher education, home ownership, out-commuting, turnout, largest party,
@@ -129,7 +131,7 @@ All are open and none needs an API key. The Almanac lists the exact files, URLs,
 | ETOPO1 global relief model | NOAA NCEI | Relief, hill-shading, sea depth |
 | GeoNames gazetteer: Sweden | GeoNames | City and town positions and names |
 | Global Power Plant Database v1.3 | World Resources Institute | Hydroelectric stations, wind farms |
-| Natural Earth 1:10m | Natural Earth | Neighbouring countries, lakes and lake names, rivers |
+| Natural Earth 1:10m | Natural Earth | Neighbouring countries, lakes and lake names, rivers, roads, railways |
 | Fakta om de stora sjöarna | SMHI | Area, depth, volume and water level of the seven large lakes |
 
 ### Reading the map honestly
@@ -145,8 +147,9 @@ The map is drawn to be fun, but the numbers are real:
 
 ## Status
 
-- Roads, railways, ports and landmarks are not built for Sweden yet. The map-layer code is in place: a switch (and
-  the Map menu) appears as soon as `infrastructure.json`, `military.json`, `wonders.json` or `trade.json` exists.
+- Ports, airports and landmarks are not built for Sweden yet. The map-layer code is in place: a switch in the Map
+  menu appears as soon as its data (ports or airports in `infrastructure.json`, `military.json`, `wonders.json` or
+  `trade.json`) exists.
 - `tests/` and `docs/DATA_CONTRACTS.md` still describe the original US data and need updating.
 
 ## Credits and licence
