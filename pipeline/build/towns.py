@@ -3,10 +3,7 @@
 A city is one kommun (or a metro of kommuner) placed at its main town, so a kommun's other towns never got a label:
 Färjestaden (Mörbylånga kommun), Norrtälje and Södertälje (inside Storstockholm), and so on. This adds every
 GeoNames place of at least MIN_POP people that is not a city's town, on a land cell of its own kommun, at most one
-per hex slot and never within SUBURB_KM of the town of a city its kommun belongs to (so suburbs of a city stay folded into it).
-Each town gets a slot inside its hex: 0 the centre, 1..6 towards corner 0..5 (web/js/hex.js corner order: corner k at
-60k - 30 degrees, y down), whichever is nearest its real position; a hex holds at most one town per slot and a city's
-hex keeps its centre for the city. FORCE lists small places that are always shown.
+per cell and never next to a city's cell or a bigger town's (so suburbs of a city stay folded into it).
 Before those, the main town of every kommun inside a metro (Öckerö, Lidingö, Partille, Lomma...) is always
 labelled, since the metro shows only one city banner for all its kommuner.
 """
@@ -14,7 +11,6 @@ labelled, since the metro shows only one city banner for all its kommuner.
 from __future__ import annotations
 
 import json
-import math
 
 from ..core.geo import MapProjection
 from ..core.hexgrid import HexGrid
@@ -25,22 +21,7 @@ from .cities import EXONYMS, main_town, nearest_cell
 REQUIRES = ["_world", "geonames", "scb", "cities.json"]
 PRODUCES = ["towns.json"]
 
-MIN_POP = 1000
-SUBURB_KM = 9.0  # places this close to a city's own town are part of it
-CENTRE_FRAC = 0.4  # within this fraction of the hex radius of the centre: the centre slot
-FORCE = {"Rävlanda"}
-
-
-def slot_order(grid: HexGrid, cell: int, x: float, y: float) -> list[int]:
-    """The 7 slots of a hex, nearest the point (x, y) first: 0 centre, 1..6 towards corners 0..5."""
-    cx, cy = grid.center(*grid.col_row(cell))
-    R = grid.radius
-    pos = [(cx, cy)] + [(cx + 0.55 * R * math.cos(math.radians(60 * k - 30)),
-                         cy + 0.55 * R * math.sin(math.radians(60 * k - 30))) for k in range(6)]
-    d = [math.hypot(px - x, py - y) for px, py in pos]
-    if math.hypot(x - cx, y - cy) <= CENTRE_FRAC * R:
-        d[0] = -1  # near the centre: the centre slot first
-    return sorted(range(7), key=lambda k: d[k])
+MIN_POP = 3000
 
 
 def build() -> None:
@@ -60,27 +41,8 @@ def build() -> None:
         near_city.update(grid.neighbours(c["cell"]))
         city_names.add(c["name"])
 
-    towns = []
+    towns, used = [], set()
     city_cells = {c["cell"] for c in cities}
-    city_pts = [(c["x"], c["y"], set(c["counties"])) for c in cities]
-    taken = {c: {0} for c in city_cells}  # cell -> slots in use; a city's hex keeps its centre
-
-    def free_slot(cell, x, y):
-        for k in slot_order(grid, cell, x, y):
-            if k not in taken.get(cell, ()):
-                return k
-        return -1
-
-    def place(name, kommun, x, y, cell, pop, seat=False):
-        slot = free_slot(cell, x, y)
-        taken.setdefault(cell, set()).add(slot)
-        t = {"name": name, "kommun": kommun, "x": round(x, 1), "y": round(y, 1), "cell": cell, "slot": slot,
-             "population": pop}
-        if seat:
-            t["seat"] = True
-        if name in FORCE:
-            t["force"] = True
-        return t
 
     # 1. Every kommun inside a metro (Storstockholm, Storgöteborg, Stormalmö) has its main town labelled, whatever
     # its size and even next to the metro's own cell: Öckerö, Lidingö, Partille, Lomma... The metro's seat kommun
@@ -98,20 +60,23 @@ def build() -> None:
                 continue
             x, y = proj(p["lon"], p["lat"])
             own = kommun_index.get(k)
-            free = lambda q: owner[q] >= 0 and county[q] == own and free_slot(q, x, y) >= 0
+            free = lambda q: owner[q] >= 0 and county[q] == own and q not in city_cells and q not in used
             cell = grid.cell_at(x, y)
             if cell < 0 or not free(cell):
                 cell = nearest_cell(grid, free, cell, x, y, max_rings=2)
             if cell < 0:
                 continue
+            used.add(cell)
             seats += 1
-            towns.append(place(name, k, x, y, cell, p["pop"], seat=True))
+            towns.append({"name": name, "kommun": k, "x": round(x, 1), "y": round(y, 1), "cell": cell,
+                          "population": p["pop"], "seat": True})
+    for t in list(towns):
+        used.update(grid.neighbours(t["cell"]))
     city_names |= {t["name"] for t in towns}
 
     # 2. Other towns of MIN_POP+ people, away from cities and bigger towns.
-    skipped = {"city town": 0, "no own land": 0, "suburb of a city": 0, "hex full": 0}
-    forced = 0
-    for p in sorted((p for p in places if p["pop"] >= MIN_POP or p["name"] in FORCE), key=lambda p: -p["pop"]):
+    skipped = {"city town": 0, "no own land": 0, "next to a city or bigger town": 0}
+    for p in sorted((p for p in places if p["pop"] >= MIN_POP), key=lambda p: -p["pop"]):
         name = EXONYMS.get(p["name"], p["name"])
         if name in city_names:
             skipped["city town"] += 1
@@ -125,31 +90,26 @@ def build() -> None:
         if cell < 0:
             skipped["no own land"] += 1
             continue
-        force = name in FORCE
-        if not force and any(p["admin2"] in ks and math.hypot(x - cx, y - cy) < SUBURB_KM for cx, cy, ks in city_pts):
-            skipped["suburb of a city"] += 1
+        if cell in near_city or cell in used:
+            skipped["next to a city or bigger town"] += 1
             continue
-        if free_slot(cell, x, y) < 0:
-            skipped["hex full"] += 1
-            continue
-        forced += force
-        towns.append(place(name, p["admin2"], x, y, cell, p["pop"]))
+        used.add(cell)
+        used.update(grid.neighbours(cell))
+        towns.append({"name": name, "kommun": p["admin2"], "x": round(x, 1), "y": round(y, 1), "cell": cell,
+                      "population": p["pop"]})
 
-    print(f"    {len(towns)} towns ({seats} main towns of metro kommuner, {forced} forced, the rest {MIN_POP:,}+ "
-          "people); skipped: "
+    print(f"    {len(towns)} towns ({seats} main towns of metro kommuner, the rest {MIN_POP:,}+ people); skipped: "
           + ", ".join(f"{n} {why}" for why, n in skipped.items()))
     write_web("towns.json", {
         "version": 1,
         "source": "geonames",
         "rule": {
             "text": "The main town of every kommun inside a metro (seat: true), then GeoNames places of at least "
-                    f"{MIN_POP:,} people that are not a city's own town, on a land hex of their kommun, not within "
-                    f"{SUBURB_KM:g} km of the town of a city its kommun belongs to. Each sits in one of 7 slots of its hex (centre or towards a "
-                    "corner), the one nearest its real position; one town per slot.",
+                    f"{MIN_POP:,} people that are not a city's own town, on a land hex of their kommun, never next to "
+                    "a city's hex or a bigger town's.",
             "text_sv": "Huvudorten i varje kommun inom ett storstadsområde (seat: true), sedan GeoNames-orter med minst "
-                       f"{MIN_POP:,} invånare som inte är en stads egen ort, på en landruta i den egna kommunen, inte inom "
-                       f"{SUBURB_KM:g} km från orten för den stad dess kommun hör till. Varje ort ligger i en av rutans 7 platser (mitten eller mot "
-                       "ett hörn), den närmast dess verkliga läge; en ort per plats.".replace("1,000", "1 000"),
+                       f"{MIN_POP:,} invånare som inte är en stads egen ort, på en landruta i den egna kommunen, aldrig "
+                       "intill en stads eller en större orts ruta.".replace("3,000", "3 000"),
         },
         "towns": towns,
     })

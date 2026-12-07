@@ -731,120 +731,33 @@ const TOWN_FONT = `italic 600 11px ${SERIF}`;
  * A kommun's other towns (towns.json): a dot and an italic name, after the city plates and never over them. They
  * share the cities' population floor, so a town shows from the zoom at which a kommun of its size gets a plate.
  */
-const MINI_TOWN_POP = 20000; // smaller towns are drawn as a little cluster of houses, larger ones as a dot
-const MINI_TOWN_RPX = 16; // hex radius (css px) from which the house clusters show
-const FORCED_TOWN_RPX = 14; // towns marked force (Rävlanda) are labelled from here, whatever their size
-
-/** Screen position of a town: its slot in the hex (0 centre, 1..6 towards corner 0..5, see hex.js). */
-function townPoint(cam, grid, town) {
-  let x = grid.cx(town.cell), y = grid.cy(town.cell);
-  const k = town.slot | 0;
-  if (k > 0) {
-    const [ax, ay] = grid.corners[k - 1];
-    x += 0.55 * ax;
-    y += 0.55 * ay;
-  }
-  return cam.toScreen(x, y);
-}
-
-/** A little town: a few gabled houses (and a church for 5 000+), centred on (x, y), u = size unit in css px. */
-function drawMiniTown(ctx, x, y, u, pop) {
-  const houses = pop >= 10000 ? [[-1.9, 0.5], [0.2, 1.0], [2.1, 0.3], [-0.6, -1.0]]
-    : pop >= 3000 ? [[-1.6, 0.4], [0.6, 0.9], [1.4, -0.9]]
-    : [[-1.0, 0.4], [1.1, -0.2]];
-  const church = pop >= 5000;
-  const house = (hx, hy, s) => {
-    const w = 1.7 * u * s, h = 1.2 * u * s, r = 1.0 * u * s;
-    ctx.beginPath();
-    ctx.rect(hx - w / 2, hy - h / 2, w, h);
-    ctx.fillStyle = "#f1e6cc";
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(hx - w / 2 - 0.25 * u, hy - h / 2);
-    ctx.lineTo(hx, hy - h / 2 - r);
-    ctx.lineTo(hx + w / 2 + 0.25 * u, hy - h / 2);
-    ctx.closePath();
-    ctx.fillStyle = "#b4523b";
-    ctx.fill();
-    ctx.stroke();
-  };
-  ctx.save();
-  ctx.lineWidth = Math.max(0.8, u * 0.28);
-  ctx.strokeStyle = "rgba(30,20,12,.85)";
-  ctx.lineJoin = "round";
-  // soft ground patch so the cluster reads on forest as well as on fields
-  ctx.beginPath();
-  ctx.ellipse(x, y + 0.6 * u, 3.4 * u, 2.2 * u, 0, 0, Math.PI * 2);
-  ctx.fillStyle = "rgba(214,196,150,.45)";
-  ctx.fill();
-  const order = [...houses].sort((a, b) => a[1] - b[1]); // back rows first
-  for (const [hx, hy] of order) house(x + hx * u, y + hy * u, 1);
-  if (church) {
-    // white church with a dark spire, at the back
-    const cx = x + 0.2 * u, cy = y - 1.2 * u;
-    ctx.beginPath();
-    ctx.rect(cx - 0.6 * u, cy - 1.8 * u, 1.2 * u, 2.4 * u);
-    ctx.fillStyle = "#fbf7ee";
-    ctx.fill();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - 0.75 * u, cy - 1.8 * u);
-    ctx.lineTo(cx, cy - 3.6 * u);
-    ctx.lineTo(cx + 0.75 * u, cy - 1.8 * u);
-    ctx.closePath();
-    ctx.fillStyle = "#3b3a3f";
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
 function drawTowns(ctx, cam, grid, towns, minPop, blocked, placed, w) {
-  const Rpx = grid.R * cam.scale;
-  const mini = Rpx >= MINI_TOWN_RPX;
-  const u = Math.max(1.6, Math.min(4.2, Rpx * 0.06));
   ctx.save();
   ctx.font = TOWN_FONT;
   ctx.textBaseline = "middle";
   ctx.lineJoin = "round";
-  // forced towns first, so a bigger neighbour's label cannot crowd them out
-  for (const town of [...towns.filter((t) => t.force), ...towns.filter((t) => !t.force)]) {
-    const art = mini && town.population < MINI_TOWN_POP;
-    const labelled = town.population >= minPop || (town.force && Rpx >= FORCED_TOWN_RPX);
-    if (!art && !labelled) continue;
-    const [sx, sy] = townPoint(cam, grid, town);
+  for (const town of towns) {
+    if (town.population < minPop) break; // sorted by population
+    const [sx, sy] = cam.toScreen(grid.cx(town.cell), grid.cy(town.cell));
     if (sx < -100 || sy < -30 || sx > cam.w + 100 || sy > cam.h + 30) continue;
-    const dimmed = w.dim && w.dim[town.cell];
-    const gx = art ? 3.6 * u : 3.2; // half-width of the mark
-    const markRect = { x: sx - gx, y: sy - (art ? 4 * u : 4), w: 2 * gx, h: art ? 6.2 * u : 8 };
-    if (blocked(markRect)) continue; // under a city banner or another town
-    if (dimmed) ctx.globalAlpha = 0.5;
-    if (art) drawMiniTown(ctx, sx, sy, u, town.population);
-    else {
-      ctx.beginPath();
-      ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = "#f4ead2";
-      ctx.strokeStyle = "rgba(20,14,6,0.85)";
-      ctx.lineWidth = 1.5;
-      ctx.fill();
-      ctx.stroke();
-    }
-    let rect = markRect;
-    if (labelled) {
-      const tw = Math.ceil(ctx.measureText(town.name).width);
-      const lx = sx + gx + 4;
-      const lrect = { x: sx - gx, y: sy - 9, w: tw + 2 * gx + 8, h: 18 };
-      if (!blocked(lrect)) {
-        rect = lrect;
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "rgba(16,12,6,0.8)";
-        ctx.strokeText(town.name, lx, sy);
-        ctx.fillStyle = "#f4ead2";
-        ctx.fillText(town.name, lx, sy);
-      }
-    }
+    const tw = Math.ceil(ctx.measureText(town.name).width);
+    const rect = { x: sx - 5, y: sy - 9, w: tw + 14, h: 18 };
+    if (blocked(rect)) continue;
     placed.push(rect);
+    const dimmed = w.dim && w.dim[town.cell];
+    if (dimmed) ctx.globalAlpha = 0.5;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = "#f4ead2";
+    ctx.strokeStyle = "rgba(20,14,6,0.85)";
+    ctx.lineWidth = 1.5;
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(16,12,6,0.8)";
+    ctx.strokeText(town.name, sx + 7, sy);
+    ctx.fillStyle = "#f4ead2";
+    ctx.fillText(town.name, sx + 7, sy);
     ctx.globalAlpha = 1;
   }
   ctx.restore();
