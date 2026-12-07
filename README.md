@@ -21,8 +21,8 @@ by a small Python pipeline that uses only the standard library, from public down
   Painted terrain: forest, farmland, mountain heath, wetland, built-up land, lakes and coast, with relief and
   hill-shading. Öland and Gotland are kept as whole islands, separate from the mainland. All art is drawn in code.
 - **Cities and towns.** All 290 kommuner, with the three metropolitan areas (Stockholm, Göteborg and Malmö) merged
-  into one city each. Zoomed in, smaller labels name the main town of every kommun inside a metro and other towns
-  of 3,000+ people, such as Färjestaden.
+  into one city each. Zoomed in, smaller labels name the main town of every other kommun inside a metro, such as
+  Öckerö or Lomma.
 - **Lakes.** The big lakes are named on the map; hover Vänern, Vättern, Mälaren, Hjälmaren, Storsjön, Siljan or
   Torneträsk for SMHI's area, depth, volume and water level.
 - **Yields.** The top bar and the city banners show Food, Production, Gold (GDP), Science and Culture. Gold is

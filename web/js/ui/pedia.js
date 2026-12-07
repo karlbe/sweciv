@@ -38,8 +38,8 @@ export function initPedia(data) {
       kommer från Nationella marktäckedata (NMD), höjder och terräng från ETOPO1.</p>
       <p>Kartans <b>orter med banderoll är kommuner</b>, inte städer: varje kommun visas vid sin centralort, med
       centralortens namn, men siffrorna gäller hela kommunen, landsbygden inräknad. De tre storstadsområdena slås ihop:
-      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Orter med bara ett namn är andra tätorter
-      i kommunen, utan egen statistik.</p>
+      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Namn utan banderoll är de andra kommunerna
+      i ett storstadsområde.</p>
       <h4>Styrning</h4>
       <p>Dra eller piltangenter / WASD för att panorera · scrolla, +/– eller dubbelklicka för att zooma · klicka på en kommun
       eller ett län för att öppna det · / eller Ctrl K för att söka · L byter lins · R visar eller döljer resurser ·
@@ -57,8 +57,8 @@ export function initPedia(data) {
       cover come from the National Land Cover Database (NMD), elevation and relief from ETOPO1.</p>
       <p>The places with banners are <b>kommuner</b> (municipalities), not cities: each is shown at its main town and
       under its name, but its numbers cover the whole kommun, countryside included. The three metropolitan areas are
-      merged: Greater Stockholm (all of Stockholm län), Greater Gothenburg and Greater Malmö. Places with only a name are
-      other towns of the kommun, with no numbers of their own.</p>
+      merged: Greater Stockholm (all of Stockholm län), Greater Gothenburg and Greater Malmö. Names without a banner are the
+      other kommuner inside a metropolitan area.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a kommun or a län to open it ·
       / or Ctrl K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>

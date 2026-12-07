@@ -728,7 +728,7 @@ function drawLakes(ctx, cam, grid, lakes, blocked, placed) {
 const TOWN_FONT = `italic 600 11px ${SERIF}`;
 
 /**
- * A kommun's other towns (towns.json): a dot and an italic name, after the city plates and never over them. They
+ * The other kommuner inside a metro (towns.json): a dot and an italic name, after the city plates and never over them. They
  * share the cities' population floor, so a town shows from the zoom at which a kommun of its size gets a plate.
  */
 function drawTowns(ctx, cam, grid, towns, minPop, blocked, placed, w) {

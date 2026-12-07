@@ -64,7 +64,7 @@ async function main() {
     cities, lens: null, band: null, hoverCell: -1, selectedCity: null, selectedState: null, showResources: !!w.resources,
     highlight: null, // {cells?, cities?, states?, resources?, dimOthers?, color?} (render/overlays.js)
     resourceFilter: null, // {types?: Set<typeId>, minValue?: number}
-    // towns.json: a kommun's other towns (small labels when zoomed in; render/banners.js)
+    // towns.json: the other kommuner inside a metro (small labels when zoomed in; render/banners.js)
     towns: Array.isArray(townsData?.towns) ? [...townsData.towns].sort((a, b) => b.population - a.population) : null,
     // lakes.json: named lakes, labelled on the water (render/banners.js)
     lakes: Array.isArray(lakesData?.lakes) ? lakesData.lakes : null,
