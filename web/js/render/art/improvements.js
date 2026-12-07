@@ -185,45 +185,71 @@ export function drawRoads(ctx, net, vp, o) {
   ctx.globalAlpha = a0;
 }
 
-/** Railroads: a ballast bed, sleepers (near), a steel line with a bright edge. Secondary lines thinner, nearer. */
+/**
+ * Railroads. Far: the classic map symbol, a dark line with white dashes (secondary lines thinner). Near: a ballast
+ * bed, sleepers across it and two steel rails, so the line reads as track rather than a road.
+ */
 export function drawRail(ctx, net, vp, o) {
   if (!net || o.Rpx < ROAD_MIN_RPX) return;
   const s = vp.s, Rpx = o.Rpx;
   const tiles = visibleTiles(net.rail, vp, 2 * (Rpx / s));
   if (!tiles.length) return;
-  const fade = clamp((Rpx - ROAD_MIN_RPX) / 4, 0.55, 1);
+  const fade = clamp((Rpx - ROAD_MIN_RPX) / 4, 0.7, 1);
   const a0 = ctx.globalAlpha;
   ctx.globalAlpha = a0 * fade;
   ctx.lineJoin = "round";
   const tiers = Rpx >= RAIL2_MIN_RPX ? [1, 0] : [0];
+  const NEAR = 26; // hex radius (css px) where the track drawing takes over from the map symbol
   for (const tier of tiers) {
-    const k = tier === 0 ? 1 : 0.72;
-    const tie = clamp(Rpx * 0.11, 2.6, 9) * k; // sleeper length (css px)
-    const steel = clamp(Rpx * 0.022, 0.9, 2.4) * k;
-    // ballast bed: a pale casing, so the line reads on dark forest as well as on pale plains
-    ctx.lineCap = "round";
-    ctx.strokeStyle = Rpx >= 16 ? "rgba(168,154,132,.55)" : "rgba(226,214,190,.5)";
-    ctx.lineWidth = (Rpx >= 16 ? tie + 1 : steel + 2.6) / s;
-    strokeAll(ctx, tiles, tier);
-    if (Rpx >= 16) {
-      // sleepers: a dashed line as wide as a sleeper is long
+    const k = tier === 0 ? 1 : 0.75;
+    if (Rpx < NEAR) {
+      // map symbol: pale halo, dark line, white dashes inside it
+      const w = clamp(Rpx * 0.3, 3.6, 5.5) * k;
+      const dash = clamp(Rpx * 0.32, 4, 9);
       ctx.lineCap = "butt";
-      ctx.strokeStyle = tier === 0 ? "#4a3424" : "rgba(74,52,36,.85)";
-      ctx.lineWidth = tie / s;
-      const gap = clamp(Rpx * 0.06, 2.2, 6);
-      ctx.setLineDash([Math.max(0.9, gap * 0.45) / s, gap / s]);
+      ctx.strokeStyle = "rgba(240,232,214,.6)";
+      ctx.lineWidth = (w + 1.6) / s;
+      strokeAll(ctx, tiles, tier);
+      ctx.strokeStyle = "#1f1b19";
+      ctx.lineWidth = w / s;
+      strokeAll(ctx, tiles, tier);
+      ctx.strokeStyle = "#f4efe4";
+      ctx.lineWidth = Math.max(1.2, w - 2) / s;
+      ctx.setLineDash([dash / s, dash / s]);
       strokeAll(ctx, tiles, tier);
       ctx.setLineDash([]);
+      continue;
     }
+    // track: ballast, sleepers, two rails
+    const tie = clamp(Rpx * 0.16, 4, 12) * k; // sleeper length (css px)
+    const gauge = tie * 0.55; // distance between the rails
+    const steel = clamp(Rpx * 0.025, 1, 2.2) * k;
+    ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(160,148,128,.6)";
+    ctx.lineWidth = (tie + 2) / s;
+    strokeAll(ctx, tiles, tier);
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "#4a3424";
+    ctx.lineWidth = tie / s;
+    const gap = clamp(Rpx * 0.07, 3, 7);
+    ctx.setLineDash([Math.max(1.2, gap * 0.45) / s, gap / s]);
+    strokeAll(ctx, tiles, tier);
+    ctx.setLineDash([]);
+    // two rails: a dark band as wide as the gauge plus both rails, then its middle cleared back to the sleepers
+    ctx.globalCompositeOperation = "source-over";
     ctx.lineCap = "round";
     ctx.strokeStyle = "#2a2522";
-    ctx.lineWidth = (steel + (Rpx >= 16 ? 0 : 0.5)) / s;
+    ctx.lineWidth = (gauge + 2 * steel) / s;
     strokeAll(ctx, tiles, tier);
-    if (Rpx >= DETAIL_RPX) {
-      ctx.strokeStyle = "rgba(210,214,222,.7)";
-      ctx.lineWidth = Math.max(0.5, steel * 0.35) / s;
-      strokeAll(ctx, tiles, tier);
-    }
+    ctx.strokeStyle = "rgba(122,106,86,1)";
+    ctx.lineWidth = gauge / s;
+    strokeAll(ctx, tiles, tier);
+    ctx.lineCap = "butt";
+    ctx.strokeStyle = "#4a3424";
+    ctx.lineWidth = gauge / s;
+    ctx.setLineDash([Math.max(1.2, gap * 0.45) / s, gap / s]);
+    strokeAll(ctx, tiles, tier);
+    ctx.setLineDash([]);
   }
   ctx.globalAlpha = a0;
 }
