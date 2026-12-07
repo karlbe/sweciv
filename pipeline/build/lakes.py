@@ -14,7 +14,7 @@ from ..core.geo import MapProjection, Shape
 from ..core.hexgrid import HexGrid
 from ..core.store import load_interim, write_web
 
-REQUIRES = ["_world", "natural_earth"]
+REQUIRES = ["_world", "natural_earth", "smhi_lakes"]
 PRODUCES = ["lakes.json"]
 
 LAKE = 3  # world water code: LAND, OCEAN, COAST, LAKE = range(4) in world.py
@@ -27,6 +27,7 @@ def ring_area(ring) -> float:
 def build() -> None:
     world = load_interim("_world")
     lakes = load_interim("natural_earth")["lakes"]
+    facts = load_interim("smhi_lakes")["lakes"]  # SMHI figures for the seven large lakes, by name
     proj = MapProjection(**world["projection"])
     grid = HexGrid(**world["grid"])
     water, owner = world["water"], world["owner"]  # owner >= 0: a Swedish län; water 0: land
@@ -78,20 +79,24 @@ def build() -> None:
         area = sum(ring_area(r) for r in sh.rings[:1])
         # Fallback label spots when the middle is covered by a city plate: the next lake hexes out from the middle.
         alt = sorted((i for i in cells if i != at), key=lambda i: math.dist(centres[i], (mx, my)))[:4]
-        out.append({"name": name, "x": round(centres[at][0], 1), "y": round(centres[at][1], 1), "cell": at,
-                    "alt": alt, "area_km2": round(area), "hexes": len(cells), "angle": angle})
+        rec = {"name": name, "x": round(centres[at][0], 1), "y": round(centres[at][1], 1), "cell": at,
+               "alt": alt, "cells": sorted(cells), "area_km2": round(area), "hexes": len(cells), "angle": angle}
+        if name in facts:
+            rec["smhi"] = facts[name]  # area_km2 here is SMHI's mean area; the top-level one is from the outline
+        out.append(rec)
 
     out.sort(key=lambda l: -l["area_km2"])
-    print(f"    {len(out)} named lakes in Sweden ({foreign} mostly abroad, {small} smaller than a hex skipped)")
+    print(f"    {len(out)} named lakes in Sweden ({foreign} mostly abroad, {small} smaller than a hex skipped); "
+          f"SMHI facts for {sum('smhi' in l for l in out)} of {len(facts)}")
     print("    " + ", ".join(f"{l['name']} {l['area_km2']} km²" for l in out[:8]) + " …")
     write_web("lakes.json", {
         "version": 1,
         "source": "natural_earth",
         "rule": {
             "text": "Named Natural Earth 1:10m lakes that cover at least one lake hex and lie mostly in Sweden. "
-                    "Area from the lake outline.",
+                    "Area from the lake outline; the seven large lakes also carry SMHI's figures (smhi).",
             "text_sv": "Namngivna sjöar ur Natural Earth 1:10m som täcker minst en sjöruta och mest ligger i Sverige. "
-                       "Arean är beräknad från sjöns kontur.",
+                       "Arean är beräknad från sjöns kontur; de sju stora sjöarna har även SMHI:s uppgifter (smhi).",
         },
         "lakes": out,
     })

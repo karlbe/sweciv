@@ -98,6 +98,15 @@ addStrings({
 
   // tooltip
   "m deep": "m djupt",
+  "lake": "sjö",
+  "Area": "Area",
+  "from the outline": "beräknad från konturen",
+  "volume": "volym",
+  "Deepest": "Största djup",
+  "mean depth": "medeldjup",
+  "Water level": "Vattenyta",
+  "above sea level": "över havet",
+  "Catchment": "Avrinningsområde",
   "Water": "Vatten",
   "Land": "Land",
   "Beyond the borders (not mapped)": "Utanför gränserna (ej kartlagt)",

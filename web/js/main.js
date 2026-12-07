@@ -69,6 +69,8 @@ async function main() {
     lakes: Array.isArray(lakesData?.lakes) ? lakesData.lakes : null,
   };
   const states = Array.isArray(statesData) ? statesData : null;
+  w.lakeByCell = new Map(); // named lake of each of its hexes (tooltip)
+  for (const lake of state.lakes || []) for (const c of lake.cells || [lake.cell]) w.lakeByCell.set(c, lake);
   const lensById = new Map(lensFile.lenses.map((l) => [l.id, l]));
   const cityById = new Map(cities.map((c) => [c.id, c]));
   const overlays = []; // app.registerOverlay(), sorted by z

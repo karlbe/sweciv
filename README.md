@@ -20,8 +20,11 @@ by a small Python pipeline that uses only the standard library, from public down
 - **The map.** Sweden cut into hexes with a 7 km radius (a 92 × 189 grid), each assigned to the kommun and län that covers most of it.
   Painted terrain: forest, farmland, mountain heath, wetland, built-up land, lakes and coast, with relief and
   hill-shading. Öland and Gotland are kept as whole islands, separate from the mainland. All art is drawn in code.
-- **Cities.** All 290 kommuner, with the three metropolitan areas (Stockholm, Göteborg and Malmö) merged into one
-  city each.
+- **Cities and towns.** All 290 kommuner, with the three metropolitan areas (Stockholm, Göteborg and Malmö) merged
+  into one city each. Zoomed in, smaller labels name the main town of every kommun inside a metro and other towns
+  of 3,000+ people, such as Färjestaden.
+- **Lakes.** The big lakes are named on the map; hover Vänern, Vättern, Mälaren, Hjälmaren, Storsjön, Siljan or
+  Torneträsk for SMHI's area, depth, volume and water level.
 - **Yields.** The top bar and the city banners show Food, Production, Gold (GDP), Science and Culture. Gold is
   regional GDP. The others are job counts by industry, from SCB. Click a yield for a report with leaderboards.
 - **Resources.** Hydroelectric stations and wind farms from the Global Power Plant Database.
@@ -124,9 +127,10 @@ All are open and none needs an API key. The Almanac lists the exact files, URLs,
 | Digitala gränser: kommuner | SCB (boundaries from Lantmäteriet) | Kommun and län of every hex |
 | Nationella Marktäckedata (NMD) 2018 | Naturvårdsverket | Land cover, lakes and coastline |
 | ETOPO1 global relief model | NOAA NCEI | Relief, hill-shading, sea depth |
-| GeoNames gazetteer: Sweden | GeoNames | City positions and names |
+| GeoNames gazetteer: Sweden | GeoNames | City and town positions and names |
 | Global Power Plant Database v1.3 | World Resources Institute | Hydroelectric stations, wind farms |
-| Natural Earth 1:10m | Natural Earth | Neighbouring countries, lakes, rivers |
+| Natural Earth 1:10m | Natural Earth | Neighbouring countries, lakes and lake names, rivers |
+| Fakta om de stora sjöarna | SMHI | Area, depth, volume and water level of the seven large lakes |
 
 ### Reading the map honestly
 
@@ -151,8 +155,8 @@ Based on [usaciv](https://karpathy.ai/usaciv) by Andrej Karpathy, the same map o
 Sweden by Karl Bernstål with Claude.
 
 The code is MIT-licensed (see [LICENSE](LICENSE)). The licence covers the code, not the data. SCB and
-Naturvårdsverket data are open (CC0); GeoNames and the Global Power Plant Database are CC BY 4.0; ETOPO1 and
-Natural Earth are public domain.
+Naturvårdsverket data are open (CC0); GeoNames and the Global Power Plant Database are CC BY 4.0; SMHI's lake
+figures are CC BY 4.0 SE (source: SMHI); ETOPO1 and Natural Earth are public domain.
 
 The look is inspired by turn-based 4X strategy games, but every glyph, icon and texture is original and drawn in
 code. This project is not affiliated with or endorsed by any game publisher.

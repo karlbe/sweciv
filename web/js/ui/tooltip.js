@@ -1,4 +1,4 @@
-import { esc, int, popShort, compact } from "../format.js";
+import { esc, int, popShort, compact, fixed } from "../format.js";
 import { formatLensValue } from "./lenses.js";
 import { glyph } from "./icon.js";
 import { FOREIGN } from "../world.js";
@@ -8,6 +8,23 @@ const el = () => document.getElementById("tooltip");
 
 const nameOf = (table, id) => table.find((r) => r.id === id)?.name;
 
+/** A named lake (lakes.json): its name, then SMHI's figures for the seven large lakes, else the outline's area. */
+function lakeLines(lake) {
+  const f = lake.smhi;
+  const num = (v) => (Number.isInteger(v) ? int(v) : fixed(v, 1));
+  const out = [`<b>${esc(lake.name)}</b> <span class="muted">· ${t("lake")}</span>`];
+  if (!f) {
+    out.push(`${t("Area")} ≈ ${int(lake.area_km2)} km² <span class="muted">(${t("from the outline")})</span>`);
+    return out;
+  }
+  out.push(`${t("Area")} <b>${int(f.area_km2)} km²</b> · ${t("volume")} <b>${num(f.volume_km3)} km³</b>`);
+  out.push(`${t("Deepest")} <b>${int(f.max_depth_m)} m</b> · ${t("mean depth")} <b>${num(f.mean_depth_m)} m</b>`);
+  out.push(`${t("Water level")} <b>${fixed(f.level_m, 2)} m</b> ${t("above sea level")} <span class="muted">(${esc(f.height_system)}, ${esc(f.level_period)})</span>`);
+  out.push(`${t("Catchment")} ${int(f.catchment_km2)} km²`);
+  out.push(`<span class="muted">${t("Source")}: SMHI</span>`);
+  return out;
+}
+
 export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   const raw = w.raw;
   const lines = [];
@@ -15,7 +32,10 @@ export function showCellTooltip(mx, my, w, i, lens, showResources = true) {
   if (city) lines.push(`<b>${esc(city.name)}</b> <span class="muted">· ${popShort(city.population)} ${t("people")}</span>`);
 
   const wt = w.water[i];
-  if (wt) {
+  const lake = wt ? w.lakeByCell?.get(i) : null;
+  if (lake) {
+    lines.push(...lakeLines(lake));
+  } else if (wt) {
     const depth = raw.elev[i] < 0 ? ` <span class="muted">· ${int(-raw.elev[i])} ${t("m deep")}</span>` : "";
     lines.push(`<b>${esc(nameOf(w.tables.water, wt) || t("Water"))}</b>${depth}`);
   } else {
