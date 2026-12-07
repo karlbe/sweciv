@@ -204,17 +204,17 @@ export function drawRail(ctx, net, vp, o) {
     const k = tier === 0 ? 1 : 0.75;
     if (Rpx < NEAR) {
       // map symbol: pale halo, dark line, white dashes inside it
-      const w = clamp(Rpx * 0.3, 3.6, 5.5) * k;
+      const w = clamp(Rpx * 0.16, 2.6, 4.2) * k;
       const dash = clamp(Rpx * 0.32, 4, 9);
       ctx.lineCap = "butt";
-      ctx.strokeStyle = "rgba(240,232,214,.6)";
-      ctx.lineWidth = (w + 1.6) / s;
+      ctx.strokeStyle = "rgba(240,232,214,.55)";
+      ctx.lineWidth = (w + 2) / s;
       strokeAll(ctx, tiles, tier);
       ctx.strokeStyle = "#1f1b19";
       ctx.lineWidth = w / s;
       strokeAll(ctx, tiles, tier);
       ctx.strokeStyle = "#f4efe4";
-      ctx.lineWidth = Math.max(1.2, w - 2) / s;
+      ctx.lineWidth = Math.max(0.8, w - 1.6) / s;
       ctx.setLineDash([dash / s, dash / s]);
       strokeAll(ctx, tiles, tier);
       ctx.setLineDash([]);
