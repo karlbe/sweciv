@@ -71,16 +71,20 @@ function buildPieces(w, links, classes, offsetOf = null) {
     if (!t) tiles.set(key, (t = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity, paths: {} }));
     t.x0 = Math.min(t.x0, cx - R); t.y0 = Math.min(t.y0, cy - R);
     t.x1 = Math.max(t.x1, cx + R); t.y1 = Math.max(t.y1, cy + R);
+    // One hub per cell for every class, so a branch of another class (a secondary line leaving a main line, a
+    // major road joining an Interstate) meets the others at the same point. A cell is a smooth curve only when it
+    // has exactly two links in all; any junction is straight spokes to the shared hub.
+    let hx = 0, hy = 0;
+    for (const q of list) { hx += q.vx; hy += q.vy; }
+    hx = cx + hx / list.length; hy = cy + hy / list.length;
+    const through = list.length === 2;
     for (const cls of classes) {
       const mine = list.filter((p) => p.cls === cls);
       if (!mine.length) continue;
       const p = t.paths[cls] || (t.paths[cls] = new Path2D());
-      // end of a piece: the shared edge midpoint (+ the link's sideways shift); hub: the centre + the mean shift
+      // end of a piece: the shared edge midpoint (+ the link's sideways shift)
       const ends = mine.map((q) => [cx + R * H * DIR_COS[q.d] + q.vx, cy + R * H * DIR_SIN[q.d] + q.vy]);
-      let hx = 0, hy = 0;
-      for (const q of mine) { hx += q.vx; hy += q.vy; }
-      hx = cx + hx / mine.length; hy = cy + hy / mine.length;
-      if (mine.length === 2) {
+      if (through && mine.length === 2) {
         // a through road: one smooth curve, tangent to both links where it crosses the hex edges
         p.moveTo(ends[0][0], ends[0][1]);
         p.quadraticCurveTo(hx, hy, ends[1][0], ends[1][1]);
