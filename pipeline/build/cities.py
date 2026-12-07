@@ -131,8 +131,9 @@ def build() -> None:
         town = main_town(places, seat, names[seat])
         if town is None:
             no_town.append(names[seat])
+        tname = EXONYMS.get(town["name"], town["name"]) if town else names[seat]
         if name is None:
-            name = EXONYMS.get(town["name"], town["name"]) if town else names[seat]
+            name = names[seat]  # a banner is a kommun (Mark), placed at its main town (Kinna)
         if town:
             x, y = proj(town["lon"], town["lat"])
         else:  # centroid of the kommun's cells
@@ -145,7 +146,7 @@ def build() -> None:
         cities.append({
             "id": cid,
             "name": name,
-            "full": full if cid in METROS else (f"{name}, {names[seat]} kommun" if name != names[seat] else full),
+            "full": full if cid in METROS else (f"{full} ({tname})" if tname != names[seat] else full),
             "states": [lan_abbr[l] for l in lans],
             "metro": cid in METROS or (econ["population"] or 0) >= METRO_MIN_POP,
             "capital": cid == CAPITAL,

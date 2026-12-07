@@ -41,9 +41,10 @@ def build() -> None:
             p = main_town(places, k, names.get(k, ""))
             if p is None:
                 continue
-            name = EXONYMS.get(p["name"], p["name"])
-            if name == c["name"] or name in city_names:
+            town = EXONYMS.get(p["name"], p["name"])
+            if town == c["name"] or town in city_names:
                 continue
+            name = names.get(k) or town  # the label is the kommun (Härryda), placed at its main town (Mölnlycke)
             x, y = proj(p["lon"], p["lat"])
             own = kommun_index.get(k)
             free = lambda q: owner[q] >= 0 and county[q] == own and q not in city_cells and q not in used
@@ -53,7 +54,7 @@ def build() -> None:
             if cell < 0:
                 continue
             used.add(cell)
-            towns.append({"name": name, "kommun": k, "x": round(x, 1), "y": round(y, 1), "cell": cell,
+            towns.append({"name": name, "town": town, "kommun": k, "x": round(x, 1), "y": round(y, 1), "cell": cell,
                           "population": p["pop"], "seat": True})
 
     print(f"    {len(towns)} main towns of metro kommuner")
@@ -61,10 +62,10 @@ def build() -> None:
         "version": 1,
         "source": "geonames",
         "rule": {
-            "text": "The main town of every kommun inside a metro (seat: true), on a land hex of its kommun. "
-                    "Other towns are not labelled.",
-            "text_sv": "Huvudorten i varje kommun inom ett storstadsområde (seat: true), på en landruta i den egna "
-                       "kommunen. Andra orter visas inte.",
+            "text": "Every kommun inside a metro (seat: true), named as the kommun (name) and placed at its main town "
+                    "(town), on a land hex of the kommun. Other towns are not labelled.",
+            "text_sv": "Varje kommun inom ett storstadsområde (seat: true), med kommunens namn (name) och placerad vid "
+                       "huvudorten (town), på en landruta i kommunen. Andra orter visas inte.",
         },
         "towns": towns,
     })
