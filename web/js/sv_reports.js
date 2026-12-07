@@ -130,8 +130,8 @@ addStrings({
   "The largest freight flows between län (model estimates)": "De största godsflödena mellan län (modellskattningar)",
 
   // ext/layers: tooltips
-  "{name}'s city hex": "stadshexagonen för {name}",
-  "a city hex": "en stadshexagon",
+  "{name}'s city hex": "kommunhexagonen för {name}",
+  "a city hex": "en kommunhexagon",
   "Drawn on the next hex so it stays visible; its true location falls in {where}.":
     "Ritad på grannhexagonen så att den syns; den verkliga platsen ligger i {where}.",
   "Coastal port": "Kusthamn",

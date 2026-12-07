@@ -147,7 +147,7 @@ export const popLine = (o, extra = "") =>
 export function showPanel(spec) {
   const panel = panelEl();
   panel.dataset.kind = spec.kind;
-  const kindName = spec.kind === "state" ? t("Län") : t("City");
+  const kindName = spec.kindName || (spec.kind === "state" ? t("Län") : t("City"));
   panel.setAttribute("aria-label", `${kindName}: ${spec.title}`);
   panel.innerHTML = `
     <div class="sheet-grip" aria-hidden="true"></div>

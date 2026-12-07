@@ -30,17 +30,18 @@ export function initPedia(data) {
   const pages = {
     "About this map": () => `
       ${h2("pedia", "📖", t("About this map"))}
-      ${tr(`<p>Det här är det riktiga Sverige, ritat som ett strategispel. Inget är påhittat: varje ruta, stad och siffra
+      ${tr(`<p>Det här är det riktiga Sverige, ritat som ett strategispel. Inget är påhittat: varje ruta, kommun och siffra
       kommer från öppna data, listade under <i>Källor</i>.</p>
       <h4>Hur kartan är byggd</h4>
       <p>Sverige projiceras (Albers ytriktig) och delas i ${g.cols}×${g.rows} hexagoner, var och en ${num(g.radius * 2)} km
       från hörn till hörn. Varje hexagon hör till den kommun och det län som täcker mest av den. Land och vatten samt marktäcke
       kommer från Nationella marktäckedata (NMD), höjder och terräng från ETOPO1.</p>
-      <p><b>Städer</b> är kommunerna, med centralorten som namn och plats. De tre storstadsområdena slås ihop:
-      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Siffrorna gäller hela kommunen eller hela
-      storstadsområdet, inte bara tätorten.</p>
+      <p>Kartans <b>orter med banderoll är kommuner</b>, inte städer: varje kommun visas vid sin centralort, med
+      centralortens namn, men siffrorna gäller hela kommunen, landsbygden inräknad. De tre storstadsområdena slås ihop:
+      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Småorter utan banderoll är tätorter
+      (från 1 000 invånare) utan egen statistik.</p>
       <h4>Styrning</h4>
-      <p>Dra eller piltangenter / WASD för att panorera · scrolla, +/– eller dubbelklicka för att zooma · klicka på en stad
+      <p>Dra eller piltangenter / WASD för att panorera · scrolla, +/– eller dubbelklicka för att zooma · klicka på en kommun
       eller ett län för att öppna det · / eller Ctrl K för att söka · L byter lins · R visar eller döljer resurser ·
       ? visar alla kortkommandon · Esc stänger.</p>
       <p>Adressfältet innehåller alltid en länk till det du tittar på (lins, val och vy); använd <i>Dela</i> för att kopiera
@@ -86,9 +87,9 @@ export function initPedia(data) {
       `<p>Each party's share of valid votes in the Riksdag election, with the change since the previous election (Election Authority via SCB).</p>`)}`,
     States: () => `
       ${h2("terrain", "🗺️", t("Län"))}
-      ${tr(`<p>Klicka på en landruta utan stad för att öppna dess län. Ett läns siffror är länets egna summor och medianer från
-      samma tabeller som städerna (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; BRP från ${esc(data.nation.gdp_vintage)}` : ""}),
-      inte summan av dess städer, så landsbygden räknas också.</p>
+      ${tr(`<p>Klicka på en landruta utan kommunbanderoll för att öppna dess län. Ett läns siffror är länets egna summor och medianer från
+      samma tabeller som kommunerna (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; BRP från ${esc(data.nation.gdp_vintage)}` : ""}),
+      inte summan av kommunerna på kartan, så allt räknas med.</p>
       <p><b>Rangordningen</b> ("#3 av ${nLan}") jämför Sveriges ${nLan} län; 1 är störst.</p>`,
       `<p>Click any land hex without a city to open its län. A län's numbers are the län totals and medians from the same
       tables as the cities (${esc(data.nation.vintage)}${data.nation.gdp_vintage ? `; GDP from ${esc(data.nation.gdp_vintage)}` : ""}),

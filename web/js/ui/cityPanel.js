@@ -17,18 +17,21 @@ export function openCityPanel(city, ctx) {
   const states = (city.states || [])
     .map((abbr) => ({ abbr, i: w.raw.states.findIndex((s) => s.abbr === abbr) }))
     .map(({ abbr, i }) => (i >= 0 && ctx.onState
-      ? `<button class="chip" data-state="${i}" title="${esc(t("Open {name}", { name: w.raw.states[i].name }))}">${esc(abbr)}</button>`
+      ? `<button class="chip" data-state="${i}" title="${esc(t("Open {name}", { name: w.raw.states[i].full || w.raw.states[i].name }))}">${esc(w.raw.states[i].name)}</button>`
       : `<span class="chip">${esc(abbr)}</span>`))
     .join("");
 
   const growth = growthSpan(city, n);
 
+  // The three storstadsområden are groups of kommuner; every other "city" on the map is one kommun.
+  const nk = (city.counties || []).length;
   showPanel({
     kind: "city",
+    kindName: nk > 1 ? t("Metropolitan area") : t("City"),
     stripe: col,
     title: city.name,
     titleHtml: `${isCapital(city) ? `<span class="cap" title="${esc(t("National capital"))}">★</span> ` : ""}${esc(city.name)}`,
-    sub: `${esc(city.full || "")}${states ? `<div class="chips">${states}</div>` : ""}`,
+    sub: `${esc(city.full || "")}${nk > 1 ? ` · ${esc(t("{n} kommuner", { n: nk }))}` : ""}${states ? `<div class="chips">${states}</div>` : ""}`,
     headExtra: popLine(city, growth),
     sections: [
       { title: t("Yields"), html: `<div class="yield-grid">${yieldGrid(nation, city.yields)}</div>` },
