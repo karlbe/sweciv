@@ -35,6 +35,8 @@ HIGHWAY_TYPES = ("Major Highway", "Secondary Highway")
 RAIL_MAX_SCALERANK = 8
 RAIL_MAIN_SCALERANK = 6
 WATER, FOREIGN = -1, -2
+NO_RAIL_KOMMUNER = {"0840", "0885"}  # Öland: its railways closed in the 1960s; Natural Earth still draws them
+MAX_WATER_GAP = 2  # hexes: a longer jump over water is a ferry or a sampling gap, not drawn
 ROAD_CLASSES = [{"id": "e_road", "name": "European route (E-road)", "name_sv": "Europaväg"},
                 {"id": "major", "name": "Major road", "name_sv": "Större väg"}]
 RAIL_TIERS = [{"id": "main", "name": "Main line", "name_sv": "Stambana"},
@@ -47,7 +49,7 @@ RULES = {
              "generalised and older than today's network.",
     "rail": f"Natural Earth 1:10m railways at scale rank {RAIL_MAX_SCALERANK} or less, sampled every 2 km and snapped "
             f"to hex-centre links; tier 0 (main line) is scale rank {RAIL_MAIN_SCALERANK} or less. Lines in Norway, "
-            "Finland and Denmark are clipped. Natural Earth holds the main lines only and no owner or traffic data.",
+            "Finland and Denmark are clipped, as are the closed Öland lines and any link over water. Natural Earth holds the main lines only and no owner or traffic data.",
 }
 RULES_SV = {
     "roads": "Natural Earths vägar 1:10m i Sverige, samplade varannan kilometer och lagda som länkar mellan "
@@ -106,9 +108,11 @@ def hex_walk(grid: HexGrid, a: int, b: int) -> list[int]:
     return out
 
 
-def sample_cells(grid: HexGrid, pts: list[tuple[float, float]], keep=None) -> list[list[int]]:
+def sample_cells(grid: HexGrid, pts: list[tuple[float, float]], keep=None, snap=None) -> list[list[int]]:
     """Runs of distinct consecutive cells along a projected line, sampled every SAMPLE_KM. `keep(x, y)` False
-    breaks the run (the sample is dropped)."""
+    breaks the run (the sample is dropped). `snap(cell, x, y)` moves a sample off water onto the nearest land
+    neighbour (-1 skips it); a jump of more than MAX_WATER_GAP hexes between kept samples breaks the run, so only
+    short crossings (bridges) are drawn over water."""
     runs, run = [], []
 
     def add(x, y):
@@ -121,6 +125,14 @@ def sample_cells(grid: HexGrid, pts: list[tuple[float, float]], keep=None) -> li
         c = grid.cell_at(x, y)
         if c < 0:
             return
+        if snap is not None:
+            c = snap(c, x, y)
+            if c < 0:
+                return
+            if run and hex_distance(grid, run[-1], c) > MAX_WATER_GAP:
+                if len(run) > 1:
+                    runs.append(run)
+                run = []
         if not run or run[-1] != c:
             run.append(c)
 
@@ -178,7 +190,7 @@ def _route_key(name: str) -> tuple:
     return (len(digits) or 9, int(digits) if digits else 999, name)
 
 
-def build_roads(grid, proj, owner, ne, keep):
+def build_roads(grid, proj, owner, ne, keep, snap):
     cls_of = defaultdict(lambda: 9)
     names = defaultdict(Counter)
     for f in ne["roads"]:
@@ -191,7 +203,7 @@ def build_roads(grid, proj, owner, ne, keep):
         name = _route_name(f)
         for line in f["lines"]:
             pts = [proj(lon, lat) for lon, lat in line]
-            for run in sample_cells(grid, pts, keep):
+            for run in sample_cells(grid, pts, keep, snap):
                 for a, b in links_of(grid, run):
                     if owner[a] < 0 and owner[b] < 0:
                         continue  # no Swedish land end
@@ -209,7 +221,7 @@ def build_roads(grid, proj, owner, ne, keep):
     return roads
 
 
-def build_rail(grid, proj, owner, ne, keep):
+def build_rail(grid, proj, owner, ne, keep, snap, no_rail):
     tier_of = {}
     for f in ne["rail"]:
         sr = f["scalerank"] if f["scalerank"] is not None else 99
@@ -218,10 +230,10 @@ def build_rail(grid, proj, owner, ne, keep):
         tier = 0 if sr <= RAIL_MAIN_SCALERANK else 1
         for line in f["lines"]:
             pts = [proj(lon, lat) for lon, lat in line]
-            for run in sample_cells(grid, pts, keep):
+            for run in sample_cells(grid, pts, keep, snap):
                 for a, b in links_of(grid, run):
-                    if owner[a] == FOREIGN or owner[b] == FOREIGN or (owner[a] < 0 and owner[b] < 0):
-                        continue
+                    if owner[a] < 0 or owner[b] < 0 or a in no_rail or b in no_rail:
+                        continue  # rail only between Swedish land hexes: no train ferries or bridges to islands
                     tier_of[(a, b)] = min(tier, tier_of.get((a, b), 9))
     return [[a, b, t] for (a, b), t in sorted(tier_of.items())]
 
@@ -240,8 +252,22 @@ def build() -> None:
     def keep(x, y):  # drop samples on foreign land (Norway, Finland, Denmark)
         return foreign_idx.locate(x, y) < 0
 
-    roads = build_roads(grid, proj, owner, ne, keep)
-    rail = build_rail(grid, proj, owner, ne, keep)
+    def snap(c, x, y):  # a sample in a water hex moves to the nearest Swedish land neighbour, if any
+        if owner[c] != WATER:
+            return c
+        best, bd = -1, float("inf")
+        for n in grid.neighbours(c):
+            if owner[n] >= 0:
+                nx, ny = grid.center(*grid.col_row(n))
+                d = (nx - x) ** 2 + (ny - y) ** 2
+                if d < bd:
+                    best, bd = n, d
+        return best
+
+    roads = build_roads(grid, proj, owner, ne, keep, snap)
+    kommun_ids = world["counties"]
+    no_rail = {i for i, k in enumerate(world["county"]) if k >= 0 and kommun_ids[k] in NO_RAIL_KOMMUNER}
+    rail = build_rail(grid, proj, owner, ne, keep, snap, no_rail)
 
     ne_vintage = load_interim_payload("natural_earth_roads")["vintage"]
     doc = {

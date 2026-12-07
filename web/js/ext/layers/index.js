@@ -13,8 +13,8 @@ import { t } from "../../i18n.js";
 
 // Labels and titles are English source text, translated with t() when the switches are added.
 const TOGGLES = [
-  { id: "roads", src: "infrastructure", keys: ["roads"], label: "Roads", icon: "t-road", def: true, title: "Motorways and major roads (Natural Earth, as map art)", layers: ["roads"] },
-  { id: "rail", src: "infrastructure", keys: ["rail"], label: "Railways", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
+  { id: "roads", src: "infrastructure", keys: ["roads"], quick: true, label: "Roads", icon: "t-road", def: true, title: "Motorways and major roads (Natural Earth, as map art)", layers: ["roads"] },
+  { id: "rail", src: "infrastructure", keys: ["rail"], quick: true, label: "Railways", icon: "t-rail", def: true, title: "Main and secondary rail lines (Natural Earth, as map art)", layers: ["rail"] },
   { id: "hubs", src: "infrastructure", keys: ["ports", "airports"], label: "Ports & airports", icon: "d-harbor", def: true, title: "Principal ports by tonnage, the main passenger and cargo airports", layers: ["hubs"] },
   { id: "military", src: "military", label: "Military", icon: "m-army", def: true, title: "Defence installations as forts, the largest training areas as restricted ground", layers: ["forts", "restricted", "plates"] },
   { id: "wonders", src: "wonders", label: "Wonders", icon: "w-landmark", def: true, title: "Most-visited parks, top research universities and curated landmarks", layers: ["wonders", "protected", "plates"] },
@@ -31,7 +31,7 @@ export function install(app) {
   // shows no dead switches, and with no layer data at all the Map button never appears.
   const addToggle = (tg) => {
     app.ui.addMapToggle({
-      id: tg.id, label: t(tg.label), icon: tg.icon, title: t(tg.title), default: tg.def,
+      id: tg.id, label: t(tg.label), icon: tg.icon, title: t(tg.title), default: tg.def, quick: !!tg.quick,
       get: () => on[tg.id],
       set: (v) => {
         on[tg.id] = !!v;

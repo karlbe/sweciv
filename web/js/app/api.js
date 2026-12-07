@@ -373,7 +373,9 @@ export function createUi(app, { toast, onLayout }) {
 // --- map layer toggles -------------------------------------------------------------------------------------------
 
 /**
- * app.ui.addMapToggle({id, label, icon, get() → bool, set(on), title?, default?}) → remove function
+ * app.ui.addMapToggle({id, label, icon, get() → bool, set(on), title?, default?, quick?}) → remove function
+ *   quick: true puts the switch straight in the lens dock as its own button (one click, no menu); the Map menu
+ *   then lists only the others and hides when none are left.
  *   A switch for a map layer, listed in the "Map layers" menu next to the Resources toggle in the lens dock (one
  *   button that opens a small menu, so any number of layers fits on a phone). `icon` is an icons.js id or a short
  *   text / emoji. `set(on)` is yours: flip your layer's state (its visible()/sig() then change and the static map
@@ -389,7 +391,8 @@ export function createUi(app, { toast, onLayout }) {
  *        hash: {register, update, value}, onChange()}
  */
 export function createMapToggles({ dock, after, area, hash, onChange }) {
-  const toggles = new Map(); // id → {id, label, icon, title, get, set, def}
+  const toggles = new Map(); // id → {id, label, icon, title, get, set, def, quick}
+  const quickBtns = new Map(); // id → its own dock button
   let btn = null, pop = null, restoreFocus = null;
   // The ids the URL asked for (a Set), or null when the URL has no layers= key. Ids of toggles that are not
   // registered yet (an extension still loading) stay in the hash until their toggle arrives.
@@ -470,9 +473,34 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
     });
   }
 
+  function renderQuick() {
+    for (const [id, b] of quickBtns) if (!toggles.get(id)?.quick) { b.remove(); quickBtns.delete(id); }
+    let prev = btn;
+    for (const tg of toggles.values()) {
+      if (!tg.quick) continue;
+      let b = quickBtns.get(tg.id);
+      if (!b) {
+        b = document.createElement("button");
+        b.type = "button";
+        b.className = "lens-btn res-toggle quick-toggle";
+        b.dataset.quick = tg.id;
+        b.onclick = () => setToggle(tg.id, !isOn(tg));
+        quickBtns.set(tg.id, b);
+      }
+      if (b.previousSibling !== prev) dock.insertBefore(b, prev.nextSibling);
+      prev = b;
+      const on = isOn(tg);
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-pressed", String(on));
+      if (tg.title) b.title = tg.title;
+      b.innerHTML = `${glyph(tg.icon, 15)}<span>${esc(tg.label)}</span>`;
+    }
+  }
+
   function render() {
     if (!btn) return;
-    const list = [...toggles.values()];
+    renderQuick();
+    const list = [...toggles.values()].filter((tg) => !tg.quick);
     btn.hidden = !list.length;
     const nOn = list.filter(isOn).length;
     btn.classList.toggle("active", nOn > 0);
@@ -503,9 +531,9 @@ export function createMapToggles({ dock, after, area, hash, onChange }) {
     return true;
   }
 
-  function add({ id, label, icon: ic = "", get, set, title = "", default: def } = {}) {
+  function add({ id, label, icon: ic = "", get, set, title = "", default: def, quick = false } = {}) {
     if (!id || typeof get !== "function" || typeof set !== "function") throw new Error("addMapToggle({id, label, icon, get, set})");
-    const tg = { id: String(id), label: label || String(id), icon: ic, title, get, set, def: false };
+    const tg = { id: String(id), label: label || String(id), icon: ic, title, get, set, def: false, quick: !!quick };
     tg.def = def === undefined ? isOn(tg) : !!def;
     toggles.set(tg.id, tg);
     ensureDom();
