@@ -37,9 +37,8 @@ export function initPedia(data) {
       från hörn till hörn. Varje hexagon hör till den kommun och det län som täcker mest av den. Land och vatten samt marktäcke
       kommer från Nationella marktäckedata (NMD), höjder och terräng från ETOPO1.</p>
       <p>Kartans <b>orter med banderoll är kommuner</b>, inte städer: varje kommun visas med sitt namn vid sin
-      centralort, och siffrorna gäller hela kommunen, landsbygden inräknad. De tre storstadsområdena slås ihop:
-      Storstockholm (hela Stockholms län), Storgöteborg och Stormalmö. Namn utan banderoll är de andra kommunerna
-      i ett storstadsområde.</p>
+      centralort, och siffrorna gäller hela kommunen, landsbygden inräknad. Alla 290 kommuner har
+      en egen banderoll; där de ligger tätt, som runt Stockholm, syns fler ju mer du zoomar in.</p>
       <h4>Styrning</h4>
       <p>Dra eller piltangenter / WASD för att panorera · scrolla, +/– eller dubbelklicka för att zooma · klicka på en kommun
       eller ett län för att öppna det · / eller Ctrl K för att söka · L byter lins · R visar eller döljer resurser ·
@@ -56,9 +55,8 @@ export function initPedia(data) {
       corner. Each hex belongs to the kommun (municipality) and län (county) that covers most of it. Land, water and land
       cover come from the National Land Cover Database (NMD), elevation and relief from ETOPO1.</p>
       <p>The places with banners are <b>kommuner</b> (municipalities), not cities: each is shown under the kommun's name at
-      its main town, and its numbers cover the whole kommun, countryside included. The three metropolitan areas are
-      merged: Greater Stockholm (all of Stockholm län), Greater Gothenburg and Greater Malmö. Names without a banner are the
-      other kommuner inside a metropolitan area.</p>
+      its main town, and its numbers cover the whole kommun, countryside included. All 290 kommuner have
+      a banner of their own; where they sit close together, as around Stockholm, more show as you zoom in.</p>
       <h4>Controls</h4>
       <p>Drag or arrow keys / WASD to pan · scroll, +/– or double-click to zoom · click a kommun or a län to open it ·
       / or Ctrl K to search · L to cycle lenses · R to show or hide resources · ? for all shortcuts · Esc to close.</p>

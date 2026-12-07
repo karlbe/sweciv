@@ -29,7 +29,10 @@ METROS = {
                                    "1285", "1287"]),
 }
 METRO_SEAT = {"M01": "0180", "M14": "1480", "M12": "1280"}
-CAPITAL = "M01"
+# False: every kommun is its own place, metro kommuner included (Solna, Sundbyberg, Härryda each get a banner).
+# True: each metro above is merged into one place at its seat kommun.
+MERGE_METROS = False
+CAPITAL = "M01" if MERGE_METROS else "0180"
 METRO_MIN_POP = 50000  # a single kommun this big counts as `metro` (bigger banner tier), the rest are towns
 EXONYMS = {"Gothenburg": "Göteborg"}  # GeoNames' primary names for a few places are English
 
@@ -117,7 +120,7 @@ def build() -> None:
 
     groups: dict[str, tuple[str, str, list[str], str]] = {}  # id → (name, full, kommuner, seat kommun)
     in_metro = set()
-    for mid, (name, full, members) in METROS.items():
+    for mid, (name, full, members) in (METROS if MERGE_METROS else {}).items():
         members = members or [k for k in kommun_codes if k.startswith("01")]
         groups[mid] = (name, full, sorted(members), METRO_SEAT[mid])
         in_metro.update(members)
